@@ -654,17 +654,29 @@ def write_python_deb(staging: Path, output: Path) -> None:
 
 
 def run_dpkg_deb(staging: Path, output: Path) -> None:
-    command = [
-        "dpkg-deb",
-        "--root-owner-group",
-        "--compression=gzip",
-        "--build",
-        str(staging),
-        str(output),
-    ]
-    result = subprocess.run(command, text=True, capture_output=True)
-    if result.returncode:
-        raise RuntimeError(f"dpkg-deb failed: {result.stderr.strip()}")
+    # dpkg-deb rejects a control directory whose mode is outside 0755-0775
+    # (mkdtemp gives 0700 and the inherited umask may narrow mkdir), and older
+    # dpkg builds only accept the short -Z form of the compression option.
+    # Normalise the modes, then try the long form and fall back to -Zgzip.
+    staging.chmod(0o755)
+    (staging / "DEBIAN").chmod(0o755)
+    last = ""
+    for flag in ("--compression=gzip", "-Zgzip"):
+        command = [
+            "dpkg-deb",
+            "--root-owner-group",
+            flag,
+            "--build",
+            str(staging),
+            str(output),
+        ]
+        result = subprocess.run(command, text=True, capture_output=True)
+        if result.returncode == 0:
+            return
+        last = result.stderr.strip()
+        if "unknown option" not in last and "unrecognized option" not in last:
+            break
+    raise RuntimeError(f"dpkg-deb failed: {last}")
 
 
 def extract_ar_members(path: Path) -> Dict[str, bytes]:

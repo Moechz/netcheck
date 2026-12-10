@@ -1,6 +1,6 @@
 {
   "app": "netcheck",
-  "version": "1.2.61",
+  "version": "1.2.62",
   "platform": "x86_64",
   "deb_architecture": "amd64",
   "install_root": "/usr/local/netcheck",
@@ -15,7 +15,7 @@
       "bytes": 2576
     },
     "privacy-policy.md": {
-      "sha256": "29ccca5965308e855d0c12582ec1d8ca606d0bbb6854ecaa0a763129c03b058b",
+      "sha256": "1f8fce05dd37860c0c15c3bc6baa3ebf2375b40ec1064fe2690b551689630d77",
       "bytes": 12968
     },
     "third-party-services.md": {
@@ -71,7 +71,7 @@
       "bytes": 2576
     },
     "compliance/SBOM.json": {
-      "sha256": "ef68506295da2cf0bbb2f95823d2efc9876c3ce0c758323663a2e1034f80feaa",
+      "sha256": "1088544fa0534b7d61ba41f740a2a0ed3b9c9f4e9f3f8ddd883f2c73987bcd48",
       "bytes": 4577
     },
     "compliance/data-rights.md": {
@@ -99,7 +99,7 @@
       "bytes": 5930
     },
     "compliance/privacy-policy.md": {
-      "sha256": "29ccca5965308e855d0c12582ec1d8ca606d0bbb6854ecaa0a763129c03b058b",
+      "sha256": "1f8fce05dd37860c0c15c3bc6baa3ebf2375b40ec1064fe2690b551689630d77",
       "bytes": 12968
     },
     "compliance/privileged-channel.md": {
@@ -123,11 +123,11 @@
       "bytes": 1574
     },
     "config.ini": {
-      "sha256": "e2ba668d6a8cfaf421f8891a422b8038a6e59fb86f6ed62593c07a885ebe67d9",
-      "bytes": 686
+      "sha256": "eea4d8c050d84d45465c1a3798e5a5c906adff5d5465039ed730411f7b53d43a",
+      "bytes": 672
     },
     "version.json": {
-      "sha256": "dfe0191e85e3c01e8be19d2d71b4bcb5ef2152c00650de242553c8968fea68c9",
+      "sha256": "cdbc357730d7d0a7e1634e1d674973b93193c383e22f8da6ed3cd1eea45e9a87",
       "bytes": 170
     },
     "netcheck.lang": {
@@ -139,8 +139,8 @@
     "backend_binary_sha256": "57baf0c00452eeba81bf03ff98b5993b310c8de6a47b41ea9066024bb5ce3852",
     "bpf_collector_binary_sha256": "2b404f4af9c00bbdcc97b86fd0f4c9a8e2827dc9d4356bae405001ea50392a09",
     "helper_binary_sha256": "830654a28e143537e7fed35ed2b7465603bb2c80f9e39a15715d100ebacf19ce",
-    "version": "1.2.61",
-    "webui_bz2_sha256": "d5bd37ce58d50d3edbf5a779b1579d3514f5d65ad1944ba48c71d505d2ea5849"
+    "version": "1.2.62",
+    "webui_bz2_sha256": "c222ac27009a55e685a1f26621179ea397e9c3e72441b2eb49e3795a37c273c1"
   },
   "service_units": {
     "netcheck.service": {
