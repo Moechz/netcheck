@@ -62,7 +62,7 @@ attached to every Release as `netcheck_<version>_src.tar.gz` with its SHA-256.
 | `compliance/` | privacy policy, third-party services, data rights, licences, privileged-channel and supply-chain dossier |
 | `docs/` | public GitHub Pages sources: help, privacy, notices, licences, security |
 | `release/` | per-version package manifests and source bundles |
-| `bin/` | Python entry points and the compiled `netcheck-bpf` collector |
+| `bin/` | Python entry points (the Go collector is built to `bin/netcheck-bpf` by `build.sh`) |
 | `.github/` | CI workflows |
 
 ## 📦 Install
