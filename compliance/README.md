@@ -7,9 +7,9 @@
 |---|---|
 | 安装包内 | `/usr/local/netcheck/compliance/`（本目录原样打包） |
 | 应用界面 | 应用内嵌页面 `/netcheck/compliance/index.html`（由本目录 Markdown 生成，随包分发） |
-| 公开可访问 URL | https://github.com/Moechz/netcheck/tree/main/compliance |
+| 公开可访问 URL | https://moechz.github.io/netcheck/ |
 
-应用：NetCheck（应用 ID `netcheck`）· 开发者/发布者：Moechz · 版本：1.2.54
+应用：NetCheck（应用 ID `netcheck`）· 开发者/发布者：Moechz · 版本：1.2.63
 联系渠道 / Contact：https://github.com/Moechz/netcheck/issues
 
 ## 材料清单与审核项对应关系
@@ -17,10 +17,11 @@
 | 审核项 | 要求 | 提供的材料 |
 |---|---|---|
 | V1 / S1 | root 辅助服务 R1 特批/授权文件，或最小化权限实现 | [`privileged-channel.md`](privileged-channel.md)（授权依据、能力最小化清单、白名单、审计、降级与关闭方法、平台核验命令） |
-| C2 | 隐私政策（保存期限、用户权利、安全措施、第三方共享、删除途径） | [`privacy-policy.md`](privacy-policy.md) |
-| C3 | 开源许可证及依赖许可声明 | [`licenses.md`](licenses.md)、`LICENSE`、`NOTICE`、`licenses/`（各许可证全文） |
+| C2 | 知识产权 / 开源许可证与依赖许可声明 | [`licenses.md`](licenses.md)、`LICENSE`、`NOTICE`、`licenses/`（各许可证全文） |
+| C3 | 隐私政策（保存期限、用户权利、安全措施、第三方共享、删除途径） | [`privacy-policy.md`](privacy-policy.md) |
 | C4 | 第三方服务/API 说明（数据去向、传输地域、共享情况） | [`third-party-services.md`](third-party-services.md) |
-| C5 | 用户数据查阅、更正、删除途径 | [`data-rights.md`](data-rights.md) |
+| C5 | 隐私政策可达性（公开渲染页）与用户数据查阅、更正、删除途径 | [`privacy-policy.md`](privacy-policy.md)、[`data-rights.md`](data-rights.md)、<https://moechz.github.io/netcheck/privacy.html> |
+| C10 | 仓库公开、README 与目录结构 | `README.md`、`LICENSE`、`CHANGELOG.md`、`docs/`、`compliance/` |
 | S8 / S9（可选） | .deb、维护脚本、供应链来源说明 | [`supply-chain.md`](supply-chain.md)、`MANIFEST.json`、`SBOM.json` |
 
 ## 离线核验

@@ -50,9 +50,11 @@ License: Apache-2.0
 Files: usr/local/netcheck/bin/netcheck-bpf
 Copyright: 2017 Nathan Sweet; 2018, 2019 Cloudflare; 2019 Authors of Cilium;
  2009 The Go Authors; 2026 Moechz
-License: MIT and BSD-3-Clause and Apache-2.0
- Statically linked Go binary. Bundled components: github.com/cilium/ebpf
- (MIT), golang.org/x/sys and golang.org/x/exp (BSD-3-Clause), and the
+License: MIT and BSD-3-Clause and BSD-2-Clause and Apache-2.0
+ Statically linked Go 1.27.5 binary. Bundled components: the Go standard
+ library (BSD-3-Clause), github.com/cilium/ebpf v0.22.0 (MIT),
+ golang.org/x/sys v0.48.0 (BSD-3-Clause), the cilium/ebpf
+ example headers compiled into the eBPF object (BSD-2-Clause), and the
  NetCheck Go/eBPF collector (Apache-2.0). Full license texts are shipped in
  /usr/local/netcheck/compliance/licenses/.
 
@@ -375,13 +377,13 @@ def build_sbom(version: str, platform: str) -> Dict[str, object]:
                 {"vendor": "OpenJS", "name": "javascript-obfuscator", "version": "5.6.0"},
                 {"vendor": "OpenJS", "name": "terser", "version": "5.51.2"},
                 {"vendor": "Python", "name": "CPython", "version": "3.10"},
-                {"vendor": "Google", "name": "Go", "version": "1.23"},
+                {"vendor": "Google", "name": "Go", "version": "1.27.5"},
             ],
         },
         "components": [
             {
-                "type": "library", "bom-ref": "pkg:golang/github.com/cilium/ebpf@v0.15.0",
-                "name": "github.com/cilium/ebpf", "version": "v0.15.0",
+                "type": "library", "bom-ref": "pkg:golang/github.com/cilium/ebpf@v0.22.0",
+                "name": "github.com/cilium/ebpf", "version": "v0.22.0",
                 "scope": "required",
                 "licenses": [{"license": {"id": "MIT"}}],
                 "properties": [
@@ -391,19 +393,8 @@ def build_sbom(version: str, platform: str) -> Dict[str, object]:
                 ],
             },
             {
-                "type": "library", "bom-ref": "pkg:golang/golang.org/x/sys@v0.15.0",
-                "name": "golang.org/x/sys", "version": "v0.15.0", "scope": "required",
-                "licenses": [{"license": {"id": "BSD-3-Clause"}}],
-                "properties": [
-                    {"name": "bundled", "value": "true"},
-                    {"name": "bundled-in", "value": "usr/local/netcheck/bin/netcheck-bpf"},
-                ],
-            },
-            {
-                "type": "library",
-                "bom-ref": "pkg:golang/golang.org/x/exp@20230224",
-                "name": "golang.org/x/exp", "version": "v0.0.0-20230224173230-c95f2b4c22f2",
-                "scope": "required",
+                "type": "library", "bom-ref": "pkg:golang/golang.org/x/sys@v0.48.0",
+                "name": "golang.org/x/sys", "version": "v0.48.0", "scope": "required",
                 "licenses": [{"license": {"id": "BSD-3-Clause"}}],
                 "properties": [
                     {"name": "bundled", "value": "true"},
@@ -412,7 +403,7 @@ def build_sbom(version: str, platform: str) -> Dict[str, object]:
             },
             {
                 "type": "library", "bom-ref": "netcheck-ebpf-header-set",
-                "name": "cilium/ebpf example headers", "version": "v0.15.0",
+                "name": "cilium/ebpf example headers", "version": "v0.22.0",
                 "scope": "required",
                 "licenses": [{"license": {"id": "BSD-2-Clause"}}],
                 "properties": [
@@ -484,7 +475,7 @@ def build_compliance_manifest(version: str, platform: str, app_dir: Path) -> Dic
         "deb_architecture": PLATFORM_ARCH[platform],
         "install_root": f"/usr/local/{APP_ID}",
         "compliance_dir": f"/usr/local/{APP_ID}/compliance",
-        "public_docs": "https://github.com/Moechz/netcheck/tree/main/compliance",
+        "public_docs": "https://moechz.github.io/netcheck/",
         "contact": "https://github.com/Moechz/netcheck/issues",
         "generated_by": "tools/build_deb.py",
         "note": ("Hashes are computed after bytecode compilation, before tar creation; "
@@ -498,10 +489,11 @@ def build_compliance_manifest(version: str, platform: str, app_dir: Path) -> Dic
         "maintainer_scripts": maintainer,
         "review_items": {
             "V1/S1": "compliance/privileged-channel.md",
-            "C2": "compliance/privacy-policy.md",
-            "C3": "compliance/licenses.md + LICENSE + NOTICE + compliance/licenses/",
+            "C2": "compliance/licenses.md + LICENSE + NOTICE + compliance/licenses/",
+            "C3": "compliance/privacy-policy.md",
             "C4": "compliance/third-party-services.md",
-            "C5": "compliance/data-rights.md",
+            "C5": "compliance/privacy-policy.md + https://moechz.github.io/netcheck/privacy.html + compliance/data-rights.md",
+            "C10": "README.md + LICENSE + CHANGELOG.md + docs/ + public repository",
             "S8/S9": "compliance/supply-chain.md + maintainer_scripts",
         },
     }
@@ -755,7 +747,6 @@ def validate_package(path: Path, platform: str) -> None:
         raise ValueError(
             f"compliance material is missing: {sorted(required_compliance - set(data_files))}")
     for name in ("cilium-ebpf-MIT.txt", "golang-x-sys-BSD-3-Clause.txt",
-                 "golang-x-exp-BSD-3-Clause.txt",
                  "cilium-ebpf-examples-headers-BSD-2-Clause.txt"):
         if f"usr/local/netcheck/compliance/licenses/{name}" not in data_files:
             raise ValueError(f"license text is missing: {name}")

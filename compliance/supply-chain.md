@@ -1,7 +1,7 @@
 # 供应链与构建来源说明（含 .deb 维护脚本）
 # Supply Chain, Build Provenance and Debian Maintainer Scripts
 
-- 适用版本：NetCheck 1.2.54（应用 ID `netcheck`）
+- 适用版本：NetCheck 1.2.63（应用 ID `netcheck`）
 - 本文回答审核项 **S8 / S9（可选补充）**：`.deb`、维护脚本与仓库来源说明。
 
 ---
@@ -12,9 +12,9 @@
 
 | 用途 | 仓库 | 可见性 |
 |---|---|---|
-| 开发仓库（设计文档、内部交接材料） | `Moechz/TOS-netcheck-pv` | 私有（开发期） |
+| 开发工作仓库（非审核所需；审核相关源码与构建脚本全部在公开镜像） | `Moechz/TOS-netcheck-pv` | 私有（开发期） |
 | **发布仓库 = 全量应用源码镜像 + .deb 产物 + 合规材料** | `Moechz/netcheck` | 公开：https://github.com/Moechz/netcheck（config.ini `official` 即指向此处） |
-| 应用源码（Python 后端 `lib/`、Web UI `webui/`、Go/eBPF 采集器 `bpfcollector/`、维护脚本 `DEBIAN/`、单元 `init.d/`、构建与测试 `tools/`+`tests/`） | `Moechz/netcheck` 对应目录 | 公开；`vendor/` 不入镜像，依赖由 `go.sum` 锁定，`go mod vendor` 还原 |
+| 应用源码（Python 后端 `lib/`、Web UI `webui/`、Go/eBPF 采集器 `bpfcollector/`、维护脚本 `DEBIAN/`、单元 `init.d/`、构建与测试 `tools/`+`tests/`） | `Moechz/netcheck` 对应目录 | 公开；`vendor/` 不入镜像，依赖由 `go.mod`/`go.sum` 锁定，构建时下载 |
 | 源码版本快照 | 每个 Release 附带 `netcheck_<版本>_src.tar.gz`（含 SHA-256） | 公开，随 Release 下载 |
 | 合规材料（本目录） | `Moechz/netcheck/compliance/` | 公开 URL，可直接下载比对 |
 
@@ -24,7 +24,7 @@
 
 应用的全部可执行代码均由上述源码构建，无第三方预编译产物：
 `bin/netcheck`、`bin/netcheck-helper` 是包内 Python 入口脚本，`bin/netcheck-bpf`
-由 `bpfcollector/`（Go，依赖全部 vendor 于仓库内）编译而来，`webui.bz2` 由
+由 `bpfcollector/`（Go，依赖由 `go.mod`/`go.sum` 锁定，构建时下载）编译而来，`webui.bz2` 由
 `webui/` 打包而来。
 
 > 审核如需**明文源码**（后端 `.py`、前端未混淆 `.js`、eBPF `.bpf.c`），可通过
@@ -35,19 +35,19 @@
 
 ```bash
 # 环境：macOS/Linux 均可；Python 3.10（目标设备版本，用于生成兼容 .pyc）、
-#       Node 18+（前端检查与压缩）、Go 1.27+（vendor 已就绪）
+#       Node 18+（前端检查与压缩）、Go 1.27.5（模块由 go.mod/go.sum 锁定）
 #       dpkg-deb（Linux 可选；无 dpkg-deb 时使用内置 GNU deb 写入器）
 
 cd netcheck
-./build.sh amd64       # 产出 netcheck_1.2.54_amd64.deb + .sha256
-./build.sh arm64       # 产出 netcheck_1.2.54_arm64.deb + .sha256
+./build.sh amd64       # 产出 netcheck_1.2.63_amd64.deb + .sha256
+./build.sh arm64       # 产出 netcheck_1.2.63_arm64.deb + .sha256
 ```
 
 `build.sh` 的 8 个强制步骤：
 
 1. Python 全量编译检查（`compileall`）；
 2. WebUI 语法、i18n 键一致性、API 客户端、剪贴板、布局、导航图标检查（Node）；
-3. Go/eBPF 采集器构建（无 Go 工具链时使用仓库内已提交的 `bin/netcheck-bpf`）；
+3. Go/eBPF 采集器构建（`NETCHECK_GO` 或 Go 1.27.5 在 PATH 时从源码重建；无 Go 工具链时使用仓库内已提交的 `bin/netcheck-bpf`）；
 4. 行尾检查（禁止 CRLF）；
 5. TOS 元数据校验（`config.ini` / `DEBIAN/control` / `version.json` 版本一致、
    14 种官方语言、图标 512×512 等）；
@@ -59,16 +59,15 @@ cd netcheck
 
 **确定性处理**：包内所有条目 `mtime=0`、`uid/gid=0`、`uname/gname=root`；
 排除 `.DS_Store`/`__pycache__`；`bin/netcheck-bpf` 使用
-`-trimpath -ldflags='-s -w -buildid='`；后端 `lib/` 以 Python 3.10 `compileall -b`
-生成 `.pyc` 后删除 `.py`（L1 源码保护），前端 JS 经 javascript-obfuscator 处理
-（L2）。上述工具版本记录于 SBOM 的 `metadata.tools`。
+`-trimpath -ldflags='-s -w -buildid='`；后端 `lib/` 以明文 `.py` 随包分发（`compileall` 仅作语法检查），前端 JS 经
+javascript-obfuscator 处理（L2）。上述工具版本记录于 SBOM 的 `metadata.tools`。
 
 ### 3. .deb 维护脚本（S8/S9 核验对象）
 
 四个脚本位于包的 control 成员中，可直接抽取核验：
 
 ```bash
-dpkg-deb -e netcheck_1.2.54_amd64.deb /tmp/netcheck-control
+dpkg-deb -e netcheck_1.2.63_amd64.deb /tmp/netcheck-control
 ls -l /tmp/netcheck-control      # control md5sums preinst postinst prerm postrm
 sha256sum /tmp/netcheck-control/postinst /tmp/netcheck-control/prerm \
           /tmp/netcheck-control/postrm /tmp/netcheck-control/preinst
@@ -87,7 +86,7 @@ sha256sum /tmp/netcheck-control/postinst /tmp/netcheck-control/prerm \
 ### 4. 包结构
 
 ```
-netcheck_1.2.54_<arch>.deb
+netcheck_1.2.63_<arch>.deb
 ├── debian-binary
 ├── control.tar.gz   → control, md5sums, preinst, postinst, prerm, postrm
 └── data.tar.gz      → ./usr/local/netcheck/
@@ -109,10 +108,10 @@ netcheck_1.2.54_<arch>.deb
 ### 5. 独立复核命令
 
 ```bash
-sha256sum -c netcheck_1.2.54_amd64.deb.sha256
-dpkg-deb -I netcheck_1.2.54_amd64.deb          # control 字段与版本
-dpkg-deb -c netcheck_1.2.54_amd64.deb | head   # 文件清单与权限
-dpkg-deb -e netcheck_1.2.54_amd64.deb /tmp/nc  # 维护脚本
+sha256sum -c netcheck_1.2.63_amd64.deb.sha256
+dpkg-deb -I netcheck_1.2.63_amd64.deb          # control 字段与版本
+dpkg-deb -c netcheck_1.2.63_amd64.deb | head   # 文件清单与权限
+dpkg-deb -e netcheck_1.2.63_amd64.deb /tmp/nc  # 维护脚本
 python3 - <<'PY'                                # 契约哈希比对（安装后）
 import json,hashlib,pathlib
 c=json.load(open('/usr/local/netcheck/contract/expected.json'))
@@ -135,12 +134,15 @@ PY
 
 ## 二、English version
 
-Development happens in the private repository `Moechz/TOS-netcheck-pv`; release
+Development happens in the private repository `Moechz/TOS-netcheck-pv` (not
+required for review; every review-relevant source file and build script is
+mirrored in the public repository); release
 artifacts and compliance material are published at
 https://github.com/Moechz/netcheck. Every binary in the package is built from
 that source on a controlled build host — nothing is precompiled by a third
 party: `bin/netcheck`/`bin/netcheck-helper` are the Python entry points,
-`bin/netcheck-bpf` comes from `bpfcollector/` (Go, fully vendored), and
+`bin/netcheck-bpf` comes from `bpfcollector/` (Go, module versions pinned by
+`go.mod`/`go.sum`), and
 `webui.bz2` is packaged from `webui/`. Plaintext source (`.py`, unobfuscated
 `.js`, `.bpf.c`) is available on request for platform-side static review.
 

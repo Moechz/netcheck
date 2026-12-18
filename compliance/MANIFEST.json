@@ -1,42 +1,42 @@
 {
   "app": "netcheck",
-  "version": "1.2.62",
+  "version": "1.2.63",
   "platform": "x86_64",
   "deb_architecture": "amd64",
   "install_root": "/usr/local/netcheck",
   "compliance_dir": "/usr/local/netcheck/compliance",
-  "public_docs": "https://github.com/Moechz/netcheck/tree/main/compliance",
+  "public_docs": "https://moechz.github.io/netcheck/",
   "contact": "https://github.com/Moechz/netcheck/issues",
   "generated_by": "tools/build_deb.py",
   "note": "Hashes are computed after bytecode compilation, before tar creation; verify with sha256sum against the installed files. The package-level SHA-256 is published in the release bundle and in the .deb.sha256 file.",
   "dossier_docs": {
     "README.md": {
-      "sha256": "fee95cc7f2d641580118590097ea6d0ae0790e78ed7a15d489050ea688fefa9c",
-      "bytes": 2576
+      "sha256": "3e839e7f14f20cad3bbe8b70de3cbbed6175e9dd6e38c56eb41e53a1a3ebd7e5",
+      "bytes": 2826
     },
     "privacy-policy.md": {
-      "sha256": "1f8fce05dd37860c0c15c3bc6baa3ebf2375b40ec1064fe2690b551689630d77",
-      "bytes": 12968
+      "sha256": "63afc2349e9069b3846e9d80bf371b1ccdbea52c519d24e60e0a61a2b4baf41c",
+      "bytes": 13085
     },
     "third-party-services.md": {
-      "sha256": "ff840327b8332cea1f00ebce3f365b4c01b892ec4e6c771e3a4061bddbef8419",
+      "sha256": "4c7c0a8c459e4a6d9c12c2e680d0b5541f8af6152b883eac1ae27e83db76592f",
       "bytes": 8711
     },
     "data-rights.md": {
-      "sha256": "db5bdcc37b65da9097bff3a3428205e7b906f6cf8a4fcb0586e5e25115e3bc98",
+      "sha256": "37769fb08b290189a61d15f9e0a39c6cf09e44f8b04d7137aca5e76adfb1cd4a",
       "bytes": 6671
     },
     "licenses.md": {
-      "sha256": "812bce107c62410d1114fe7624032d02b1b28cc6847753a3754d3c3ad4f37a0d",
-      "bytes": 5930
+      "sha256": "aa0e1342b286c44daedb771c5931934de7bff27361f650640e107ac1e17c2cc1",
+      "bytes": 5996
     },
     "privileged-channel.md": {
-      "sha256": "2b527ddd4cf8007655799b945f2cba34ee0df7a4438a4988fe555532991f5f92",
+      "sha256": "73868f0173527373df2deee51e63c2d301cacf0cca146e10da72f3277fde35e4",
       "bytes": 18298
     },
     "supply-chain.md": {
-      "sha256": "b1a093af708f49aa472d5752b6117c0556c1ace1ea3c0820e924fbfbcd2c9837",
-      "bytes": 9353
+      "sha256": "f75e1799402ac967b5452b872505c3e23f221d7fd77b25535286d706cdedaee4",
+      "bytes": 9619
     }
   },
   "licenses": {
@@ -47,10 +47,6 @@
     "cilium-ebpf-examples-headers-BSD-2-Clause.txt": {
       "sha256": "6313108c23efffa36948f8b2cff1560a5935373b527b0e1a837cc77e6ed1bacd",
       "bytes": 1641
-    },
-    "golang-x-exp-BSD-3-Clause.txt": {
-      "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067",
-      "bytes": 1479
     },
     "golang-x-sys-BSD-3-Clause.txt": {
       "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067",
@@ -63,19 +59,19 @@
       "bytes": 11357
     },
     "compliance/NOTICE": {
-      "sha256": "589ea312f2f4ae3f38a0378560e7ca380a4aae3409b7a2601e9ff57769abb3fa",
-      "bytes": 1574
+      "sha256": "927fb1d7ad88b2a94944e9f34768c5479c045695296676873e51771e6ef78892",
+      "bytes": 1618
     },
     "compliance/README.md": {
-      "sha256": "fee95cc7f2d641580118590097ea6d0ae0790e78ed7a15d489050ea688fefa9c",
-      "bytes": 2576
+      "sha256": "3e839e7f14f20cad3bbe8b70de3cbbed6175e9dd6e38c56eb41e53a1a3ebd7e5",
+      "bytes": 2826
     },
     "compliance/SBOM.json": {
-      "sha256": "1088544fa0534b7d61ba41f740a2a0ed3b9c9f4e9f3f8ddd883f2c73987bcd48",
-      "bytes": 4577
+      "sha256": "d348da51873b086aace1df1991fc07984663f299dda4473652a6eb593ee181ce",
+      "bytes": 4036
     },
     "compliance/data-rights.md": {
-      "sha256": "db5bdcc37b65da9097bff3a3428205e7b906f6cf8a4fcb0586e5e25115e3bc98",
+      "sha256": "37769fb08b290189a61d15f9e0a39c6cf09e44f8b04d7137aca5e76adfb1cd4a",
       "bytes": 6671
     },
     "compliance/licenses/cilium-ebpf-MIT.txt": {
@@ -86,32 +82,28 @@
       "sha256": "6313108c23efffa36948f8b2cff1560a5935373b527b0e1a837cc77e6ed1bacd",
       "bytes": 1641
     },
-    "compliance/licenses/golang-x-exp-BSD-3-Clause.txt": {
-      "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067",
-      "bytes": 1479
-    },
     "compliance/licenses/golang-x-sys-BSD-3-Clause.txt": {
       "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067",
       "bytes": 1479
     },
     "compliance/licenses.md": {
-      "sha256": "812bce107c62410d1114fe7624032d02b1b28cc6847753a3754d3c3ad4f37a0d",
-      "bytes": 5930
+      "sha256": "aa0e1342b286c44daedb771c5931934de7bff27361f650640e107ac1e17c2cc1",
+      "bytes": 5996
     },
     "compliance/privacy-policy.md": {
-      "sha256": "1f8fce05dd37860c0c15c3bc6baa3ebf2375b40ec1064fe2690b551689630d77",
-      "bytes": 12968
+      "sha256": "63afc2349e9069b3846e9d80bf371b1ccdbea52c519d24e60e0a61a2b4baf41c",
+      "bytes": 13085
     },
     "compliance/privileged-channel.md": {
-      "sha256": "2b527ddd4cf8007655799b945f2cba34ee0df7a4438a4988fe555532991f5f92",
+      "sha256": "73868f0173527373df2deee51e63c2d301cacf0cca146e10da72f3277fde35e4",
       "bytes": 18298
     },
     "compliance/supply-chain.md": {
-      "sha256": "b1a093af708f49aa472d5752b6117c0556c1ace1ea3c0820e924fbfbcd2c9837",
-      "bytes": 9353
+      "sha256": "f75e1799402ac967b5452b872505c3e23f221d7fd77b25535286d706cdedaee4",
+      "bytes": 9619
     },
     "compliance/third-party-services.md": {
-      "sha256": "ff840327b8332cea1f00ebce3f365b4c01b892ec4e6c771e3a4061bddbef8419",
+      "sha256": "4c7c0a8c459e4a6d9c12c2e680d0b5541f8af6152b883eac1ae27e83db76592f",
       "bytes": 8711
     },
     "LICENSE": {
@@ -119,28 +111,28 @@
       "bytes": 11357
     },
     "NOTICE": {
-      "sha256": "589ea312f2f4ae3f38a0378560e7ca380a4aae3409b7a2601e9ff57769abb3fa",
-      "bytes": 1574
+      "sha256": "927fb1d7ad88b2a94944e9f34768c5479c045695296676873e51771e6ef78892",
+      "bytes": 1618
     },
     "config.ini": {
-      "sha256": "eea4d8c050d84d45465c1a3798e5a5c906adff5d5465039ed730411f7b53d43a",
-      "bytes": 672
+      "sha256": "026b7b52e5e814258f87817a9874d81d62d957ee2f6384caad8476ad75fc92f5",
+      "bytes": 665
     },
     "version.json": {
-      "sha256": "cdbc357730d7d0a7e1634e1d674973b93193c383e22f8da6ed3cd1eea45e9a87",
+      "sha256": "797bbd18be32761d7b7c625a3cdc168fae3b0f5a754ed5accb7b23109c421657",
       "bytes": 170
     },
     "netcheck.lang": {
-      "sha256": "00ffa87867a16ee47d933455e364dd2401799095aabefd082ec5b002c45dbd6c",
-      "bytes": 132261
+      "sha256": "e3565520c03393cc88ebc00c0be645dcc0a4bb3283e6d166f4ba843cb5ac5189",
+      "bytes": 139657
     }
   },
   "contract": {
     "backend_binary_sha256": "57baf0c00452eeba81bf03ff98b5993b310c8de6a47b41ea9066024bb5ce3852",
-    "bpf_collector_binary_sha256": "2b404f4af9c00bbdcc97b86fd0f4c9a8e2827dc9d4356bae405001ea50392a09",
+    "bpf_collector_binary_sha256": "3c70adfe688974e5d05ea18d1694bd4836e1faaaac5f6bca2dc73259805536c5",
     "helper_binary_sha256": "830654a28e143537e7fed35ed2b7465603bb2c80f9e39a15715d100ebacf19ce",
-    "version": "1.2.62",
-    "webui_bz2_sha256": "c222ac27009a55e685a1f26621179ea397e9c3e72441b2eb49e3795a37c273c1"
+    "version": "1.2.63",
+    "webui_bz2_sha256": "29250425e8ba09b882c607635ebde4cedc7061521a8f75b2bdb0bdf61aabd6f1"
   },
   "service_units": {
     "netcheck.service": {
@@ -179,10 +171,11 @@
   },
   "review_items": {
     "V1/S1": "compliance/privileged-channel.md",
-    "C2": "compliance/privacy-policy.md",
-    "C3": "compliance/licenses.md + LICENSE + NOTICE + compliance/licenses/",
+    "C2": "compliance/licenses.md + LICENSE + NOTICE + compliance/licenses/",
+    "C3": "compliance/privacy-policy.md",
     "C4": "compliance/third-party-services.md",
-    "C5": "compliance/data-rights.md",
+    "C5": "compliance/privacy-policy.md + https://moechz.github.io/netcheck/privacy.html + compliance/data-rights.md",
+    "C10": "README.md + LICENSE + CHANGELOG.md + docs/ + public repository",
     "S8/S9": "compliance/supply-chain.md + maintainer_scripts"
   }
 }

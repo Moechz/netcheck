@@ -1,7 +1,7 @@
 # 特权通道（root 辅助服务）授权依据与最小权限实现说明
 # Privileged Channel (root helper): Authorisation Basis and Least-Privilege Implementation
 
-- 适用版本：NetCheck 1.2.54（应用 ID `netcheck`）
+- 适用版本：NetCheck 1.2.63（应用 ID `netcheck`）
 - 本文回答审核项 **V1 / S1**：`netcheck-helper.service` 以 uid 0（`User=0`，数字形式以规避 TOS 对「root」用户名的重映射；能力边界不变）运行的
   授权依据与最小化权限实现。
 - 同时披露 1.2.52 起新增的 `netcheck-bpf.service`（同样以 root 运行），避免重审

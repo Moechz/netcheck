@@ -164,7 +164,7 @@ def test() -> None:
     assert manifest["service_units"]["netcheck.service"]["user"] == "netcheck"
     contract = json.loads(data["usr/local/netcheck/contract/expected.json"][0])
     assert manifest["contract"] == contract
-    assert manifest["review_items"]["C2"] == "compliance/privacy-policy.md"
+    assert manifest["review_items"]["C3"] == "compliance/privacy-policy.md"
     assert set(manifest["dossier_docs"]) == {
         name for name in manifest["dossier_docs"] if name.endswith(".md")}
     for name, entry in manifest["dossier_docs"].items():
@@ -214,7 +214,7 @@ def test() -> None:
         index_page = frontend.extractfile("compliance/index.html").read().decode("utf-8")
     assert 'id="block-zh"' in privacy_page and 'id="block-en" hidden' in privacy_page
     assert 'id="lang-zh"' in privacy_page
-    assert "github.com/Moechz/netcheck/tree/main/compliance" in index_page
+    assert "moechz.github.io/netcheck" in index_page
     # V6 可审计性断言（1.2.60 起）：包内 Python 以明文 .py 随包（store 审核要求
     # 可读源码；.pyc-only 曾被判"不可审计字节码"驳回）；前端 JS 必须为压缩混淆版
     lib_py = [n for n in data if n.startswith("usr/local/netcheck/lib/") and n.endswith(".py")]

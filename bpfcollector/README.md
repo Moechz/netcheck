@@ -17,7 +17,8 @@ cd netcheck
 tools/build_bpf_collector.sh x86_64   # or aarch64
 ```
 
-Dependencies are vendored. The compiled BPF object is committed as
+Dependencies are pinned by `go.mod`/`go.sum` and downloaded at build time
+(the `vendor/` directory is not committed). The compiled BPF object is committed as
 `_bpf/traffic.bpf.o`; regenerate it on Linux with clang/libbpf only after
 changing `_bpf/traffic.bpf.c`.
 
@@ -30,8 +31,8 @@ The source of the shipped `bin/netcheck-bpf` ELF is published for audit at
 https://github.com/Moechz/netcheck under `bpfcollector/` (and in the release
 asset `netcheck_<version>_src.tar.gz`, pinned to each version).
 
-The mirror excludes `vendor/` (size only): run `go mod vendor` — module
-versions are pinned by the committed `go.sum` — then
+The mirror excludes `vendor/` (size only): module versions are pinned by the
+committed `go.mod`/`go.sum`, so simply run
 `CGO_ENABLED=0 go build` for the architecture you target, or use the project
 `tools/build_bpf_collector.sh`. `_bpf/traffic.bpf.o` is committed so the Go
 build needs no clang; regenerate it on Linux with clang/libbpf only after

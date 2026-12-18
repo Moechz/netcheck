@@ -1,10 +1,10 @@
 # NetCheck 隐私政策 / Privacy Policy
 
 - 适用应用：NetCheck（应用 ID `netcheck`），TerraMaster TOS 7 应用
-- 版本：1.2.62 · 生效日期：2026-12-10
+- 版本：1.2.63 · 生效日期：2026-12-18
 - 数据控制者 / Developer & Publisher：Moechz（https://github.com/Moechz/netcheck/issues）
 - 本政策随包分发（`/usr/local/netcheck/compliance/privacy-policy.md`），
-  并发布于 https://github.com/Moechz/netcheck/tree/main/compliance 。
+  并发布于 https://moechz.github.io/netcheck/privacy.html （帮助页入口：https://moechz.github.io/netcheck/）。
 
 ---
 
@@ -213,5 +213,5 @@ directed at children; no children's data is knowingly collected.
 ### 8. Changes
 
 This policy is versioned with the application, shipped in the package,
-published at github.com/Moechz/netcheck, and the version/date at the top is
+published at https://moechz.github.io/netcheck/privacy.html (help page: https://moechz.github.io/netcheck/), and the version/date at the top is
 updated on every material change.

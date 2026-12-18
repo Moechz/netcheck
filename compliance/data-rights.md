@@ -1,7 +1,7 @@
 # 用户数据查阅、更正、删除途径说明
 # User Data Access, Correction and Deletion
 
-- 适用版本：NetCheck 1.2.54（应用 ID `netcheck`）
+- 适用版本：NetCheck 1.2.63（应用 ID `netcheck`）
 - 本文回答审核项 **C5**。所有数据都保存在您自己的 TOS 设备上，
   **查阅、更正、导出、删除均在本地完成，不需要向开发者提交任何申请**。
 

@@ -36,17 +36,34 @@ Version your network configuration with notes, diff before/after, and restore in
 
 ## 🔍 Source & auditability
 
-This repository **is** the application's source mirror: the Python backend
+This repository is the application's complete public source: the Python backend
 ([`lib/`](./lib), shipped as plain `.py` inside the package), the web UI
 ([`webui/`](./webui)), the Go/eBPF traffic collector
 ([`bpfcollector/`](./bpfcollector) — source of the single compiled ELF
 `bin/netcheck-bpf`, including the embedded BPF program `_bpf/traffic.bpf.c`),
 the maintainer scripts ([`DEBIAN/`](./DEBIAN)), systemd units
 ([`init.d/`](./init.d)), and the build/test suites ([`tools/`](./tools),
-[`tests/`](./tests)). Go dependencies are pinned by `go.sum`; run
-`go mod vendor` before building (see `bpfcollector/README.md`). A full source
-snapshot pinned to each version is attached to every Release as
-`netcheck_<version>_src.tar.gz` with its SHA-256.
+[`tests/`](./tests)). The collector is rebuilt from source with **Go 1.27.5**;
+Go modules are pinned by `bpfcollector/go.mod`/`go.sum` (a `go mod vendor` step
+is optional, not required). A full source snapshot pinned to each version is
+attached to every Release as `netcheck_<version>_src.tar.gz` with its SHA-256.
+
+## 🗂 Repository layout
+
+| Path | Contents |
+|---|---|
+| `lib/` | Python 3.10 backend and diagnostics/repair engine |
+| `webui/` | SPA shell, assets and generated in-package compliance pages |
+| `bpfcollector/` | Go/eBPF collector source, BPF program, vendored headers, `go.mod`/`go.sum` |
+| `DEBIAN/` | dpkg maintainer scripts (`preinst`/`postinst`/`prerm`/`postrm`) |
+| `init.d/` | systemd units (main backend, privileged helper, eBPF collector) |
+| `tools/` | deb builder, compliance/README generators, release helpers |
+| `tests/` | packaging, compliance, i18n and API tests |
+| `compliance/` | privacy policy, third-party services, data rights, licences, privileged-channel and supply-chain dossier |
+| `docs/` | public GitHub Pages sources: help, privacy, notices, licences, security |
+| `release/` | per-version package manifests and source bundles |
+| `bin/` | Python entry points and the compiled `netcheck-bpf` collector |
+| `.github/` | CI workflows |
 
 ## 📦 Install
 
@@ -81,31 +98,87 @@ shasum -a 256 -c netcheck_${version}_amd64.deb.sha256
 shasum -a 256 -c netcheck_${version}_arm64.deb.sha256
 ```
 
----
+## 🛠 Build from source
+
+Requirements: Python 3.10+, Node.js 18+ with `javascript-obfuscator` 5.6.0
+(packaging-time only), Go 1.27.5, and `dpkg-deb`. Run from the repository root:
+
+```bash
+export NETCHECK_GO=/path/to/go1.27.5/bin/go   # or put Go 1.27.5 in PATH
+./build.sh x86_64                             # builds bin/netcheck-bpf for amd64
+./build.sh aarch64                            # builds bin/netcheck-bpf for arm64
+```
+
+`build.sh` compiles the Go/eBPF collector for the selected architecture, runs
+the metadata and JS checks, regenerates the compliance pages and writes
+`netcheck_<version>_<deb-arch>.deb` plus its `.sha256`. The shipped collector's
+module metadata can be verified with `go version -m bin/netcheck-bpf`.
+
+## 🗑 Data and uninstallation
+
+NetCheck stores its data under `/usr/local/netcheck/data` (accounts, settings,
+history, trends, alerts, snapshots and repair backups) and logs under
+`/usr/local/netcheck/logs`; runtime sockets live under `/run/netcheck`.
+
+```bash
+sudo dpkg -r netcheck     # remove package files, keep user data for reinstall
+sudo dpkg --purge netcheck  # remove package and delete data + logs
+```
+
+Back up `/usr/local/netcheck/data` before a purge. The App Center's remove
+action uses the same package scripts. See `compliance/data-rights.md` for
+per-item deletion paths and export options.
 
 ## 🔐 Compliance & policies
 
 Privacy policy, third-party service and data-flow disclosure, open-source
 licence notices, user data access/correction/deletion paths, the privileged
 channel (R1) authorisation dossier and the software bill of materials ship with
-every package under `/usr/local/netcheck/compliance/`, and are published in this
-repository:
+every package under `/usr/local/netcheck/compliance/`, and are published as
+rendered pages at <https://moechz.github.io/netcheck/>:
 
-- [Privacy policy](compliance/privacy-policy.md)
-- [Third-party services & data flows](compliance/third-party-services.md)
-- [Data access, correction and deletion](compliance/data-rights.md)
-- [Licences & dependencies](compliance/licenses.md)
-- [Privileged channel (root helper) authorisation & least privilege](compliance/privileged-channel.md)
-- [Supply chain & build provenance](compliance/supply-chain.md)
+- [Help, usage and issue reporting](https://moechz.github.io/netcheck/) — the `help` URL in `config.ini`
+- [Privacy policy](https://moechz.github.io/netcheck/privacy.html)
+- [Licence notices and attributions](https://moechz.github.io/netcheck/notices.html)
+- [Licences & dependencies](https://moechz.github.io/netcheck/licenses.html)
+- [Third-party services & data flows](https://moechz.github.io/netcheck/third-party-services.html)
+- [Data access, correction and deletion](https://moechz.github.io/netcheck/data-rights.html)
+- [Privileged channel (root helper) authorisation & least privilege](https://moechz.github.io/netcheck/privileged-channel.html)
+- [Supply chain & build provenance](https://moechz.github.io/netcheck/supply-chain.html)
+- [Security and CVE remediation note](https://moechz.github.io/netcheck/security.html)
 - [Software bill of materials](compliance/SBOM.json)
 - [Per-architecture package manifest](release/$version/MANIFEST.amd64.json) (package SHA-256 and every packaged file hash)
 
-## Highlights
+## Privacy
 
-- Go/eBPF realtime traffic collector with per-interface RX/TX rates
-- TerraMaster-compliant 512×512 transparent SVG application icon
-- L2 source protection: obfuscated frontend and bytecode-only backend
+NetCheck runs entirely on your NAS. The developer does not collect or have access
+to your data; there is no telemetry or analytics. Data is kept until you delete
+it, and you can export or delete it at any time. Full policy:
+[PRIVACY.md](PRIVACY.md) · <https://moechz.github.io/netcheck/privacy.html>.
 
----
+## Third-party services (API disclosure)
 
-Source code is maintained in [Moechz/TOS-netcheck](https://github.com/Moechz/TOS-netcheck).
+The developer operates no server in this path; the app contacts only the services
+you configure. Full table: [docs/third-party-services.md](docs/third-party-services.md)
+or `compliance/third-party-services.md` §2/§3.
+
+## Licence and attributions
+
+**Apache-2.0** — see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). "NetCheck",
+"TerraMaster" and "TOS" are trademarks of their respective owners; this is an
+independent community package. Rendered notices:
+<https://moechz.github.io/netcheck/notices.html>.
+
+## Support
+
+- Help page: <https://moechz.github.io/netcheck/>
+- Report an issue: <https://github.com/Moechz/netcheck/issues>
+- Email: moechz@163.com
+
+## Security
+
+The package ships Go 1.27.5 for `bin/netcheck-bpf`. OSV reports no known
+vulnerabilities for Go standard library 1.27.5, `github.com/cilium/ebpf`
+v0.22.0 or `golang.org/x/sys` v0.48.0; the previous Go 1.27.1 toolchain had
+known high/critical standard-library advisories. See
+[docs/security.md](docs/security.md) for the remediation note and evidence.

@@ -4,7 +4,7 @@
 Usage
 -----
   python3 tools/github_release.py inspect
-  python3 tools/github_release.py publish [--version 1.2.54] [--repo Moechz/netcheck]
+  python3 tools/github_release.py publish [--version 1.2.63] [--repo Moechz/netcheck]
                                           [--prerelease] [--dry-run]
 
 What `publish` does (all through the GitHub REST API, token read from

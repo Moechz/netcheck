@@ -47,7 +47,7 @@ footer{color:var(--dim);font-size:12.5px;border-top:1px solid var(--bd);margin-t
 <header><a href="index.html">NetCheck 合规与政策</a><span class="sub">NetCheck · Compliance &amp; Policies</span></header>
 <main><div class="langbar"><button id="lang-zh" type="button" aria-pressed="true">中文</button><button id="lang-en" type="button" aria-pressed="false">English</button></div><section id="block-zh"><div class="toc"><b>目录 / Contents</b><a href="#一-中文版">一、中文版</a><a href="#二-english-version">二、English version</a><a href="#9-执行兼容降级-exec-compat-1-2-58">9. 执行兼容降级（exec-compat，1.2.58）</a></div><h1 id="特权通道-root-辅助服务-授权依据与最小权限实现说明">特权通道（root 辅助服务）授权依据与最小权限实现说明</h1>
 <h1 id="privileged-channel-root-helper-authorisation-basis-and-least-privilege-implementation">Privileged Channel (root helper): Authorisation Basis and Least-Privilege Implementation</h1>
-<ul><li>适用版本：NetCheck 1.2.54（应用 ID <code>netcheck</code>）</li><li>本文回答审核项 <strong>V1 / S1</strong>：<code>netcheck-helper.service</code> 以 uid 0（<code>User=0</code>，数字形式以规避 TOS 对「root」用户名的重映射；能力边界不变）运行的 授权依据与最小化权限实现。</li><li>同时披露 1.2.52 起新增的 <code>netcheck-bpf.service</code>（同样以 root 运行），避免重审 时再次出现「未见授权文件」的情况。</li></ul>
+<ul><li>适用版本：NetCheck 1.2.63（应用 ID <code>netcheck</code>）</li><li>本文回答审核项 <strong>V1 / S1</strong>：<code>netcheck-helper.service</code> 以 uid 0（<code>User=0</code>，数字形式以规避 TOS 对「root」用户名的重映射；能力边界不变）运行的 授权依据与最小化权限实现。</li><li>同时披露 1.2.52 起新增的 <code>netcheck-bpf.service</code>（同样以 root 运行），避免重审 时再次出现「未见授权文件」的情况。</li></ul>
 <hr>
 <h2 id="一-中文版">一、中文版</h2>
 <h3 id="1-组件与运行身份-包内定义-usr-local-netcheck-init-d">1. 组件与运行身份（包内定义：<code>/usr/local/netcheck/init.d/</code>）</h3>

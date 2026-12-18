@@ -1,7 +1,7 @@
 # 开源许可证与依赖许可声明
 # Open-Source Licenses and Dependency Notices
 
-- 适用版本：NetCheck 1.2.54（应用 ID `netcheck`）
+- 适用版本：NetCheck 1.2.63（应用 ID `netcheck`）
 - 本文回答审核项 **C3**。许可证全文随包分发于
   `/usr/local/netcheck/compliance/licenses/`，应用本体许可证为
   `/usr/local/netcheck/LICENSE`，版权与第三方声明为
@@ -21,14 +21,14 @@ Apache-2.0 全文见 `LICENSE`（本目录同名文件即包内 `/usr/local/netc
 
 ### 2. 运行时随包分发的第三方组件
 
-`bin/netcheck-bpf`（Go 静态链接，依赖已 vendor 于 `bpfcollector/vendor/`）：
+`bin/netcheck-bpf`（Go 1.27.5 静态链接，依赖由 `bpfcollector/go.mod`/`go.sum` 锁定，构建时下载）：
 
 | 组件 | 版本 | 许可证 | 声明文件 |
 |---|---|---|---|
-| github.com/cilium/ebpf | v0.15.0 | MIT | `licenses/cilium-ebpf-MIT.txt` |
-| golang.org/x/sys | v0.15.0 | BSD-3-Clause | `licenses/golang-x-sys-BSD-3-Clause.txt` |
-| golang.org/x/exp | 2023-02-24 快照 | BSD-3-Clause | `licenses/golang-x-exp-BSD-3-Clause.txt` |
-| cilium/ebpf 示例头文件（`bpfcollector/_headers/`，编译进 eBPF 对象） | 随 cilium/ebpf v0.15.0 | BSD-2-Clause | `licenses/cilium-ebpf-examples-headers-BSD-2-Clause.txt` |
+| Go standard library | 1.27.5 | BSD-3-Clause | Go licence (BSD-3-Clause), see `NOTICE` |
+| github.com/cilium/ebpf | v0.22.0 | MIT | `licenses/cilium-ebpf-MIT.txt` |
+| golang.org/x/sys | v0.48.0 | BSD-3-Clause | `licenses/golang-x-sys-BSD-3-Clause.txt` |
+| cilium/ebpf 示例头文件（`bpfcollector/_headers/`，编译进 eBPF 对象） | 随 cilium/ebpf v0.22.0 | BSD-2-Clause | `licenses/cilium-ebpf-examples-headers-BSD-2-Clause.txt` |
 
 `bin/netcheck-bpf` 以 `-trimpath -ldflags='-s -w -buildid='` 构建，未修改上游源码，
 未添加任何 copyleft 组件；组合后的二进制仅包含 Apache-2.0 / MIT / BSD-2 / BSD-3
@@ -77,11 +77,11 @@ copyleft 交互发生在与 TOS 系统组件（systemd、iproute2 等）的进�
 - **NetCheck itself** — Apache-2.0, Copyright 2026 Moechz
 Full text shipped as `LICENSE`.
 - **Third-party components redistributed inside `bin/netcheck-bpf`** —
-  github.com/cilium/ebpf v0.15.0 (MIT), golang.org/x/sys v0.15.0
-  (BSD-3-Clause), golang.org/x/exp (BSD-3-Clause), and the cilium/ebpf example
-  headers under `bpfcollector/_headers/` (BSD-2-Clause) compiled into the eBPF
-  object. Vendored, unmodified, permissively licensed only. Full texts are in
-  `licenses/`.
+  the Go 1.27.5 standard library (BSD-3-Clause), github.com/cilium/ebpf v0.22.0 (MIT), golang.org/x/sys v0.48.0
+  (BSD-3-Clause), and the cilium/ebpf example headers under
+  `bpfcollector/_headers/` (BSD-2-Clause) compiled into the eBPF object.
+  Pinned by `bpfcollector/go.mod`/`go.sum`, unmodified, permissively licensed
+  only. Full texts are in `licenses/`.
 - **System components used but not redistributed** — the Python 3.10 standard
   library (PSF-2.0) is the only runtime dependency; systemd/networkctl/
   resolvectl (LGPL-2.1-or-later), iproute2, ping, traceroute, dig, ntpq, the

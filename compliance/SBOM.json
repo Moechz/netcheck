@@ -3,12 +3,12 @@
   "specVersion": "1.5",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-10T17:11:11+08:00",
+    "timestamp": "2026-12-18T13:20:00+08:00",
     "component": {
       "type": "application",
-      "bom-ref": "netcheck@1.2.62",
+      "bom-ref": "netcheck@1.2.63",
       "name": "NetCheck",
-      "version": "1.2.62",
+      "version": "1.2.63",
       "author": "Moechz",
       "supplier": {
         "name": "Moechz",
@@ -55,16 +55,16 @@
       {
         "vendor": "Google",
         "name": "Go",
-        "version": "1.23"
+        "version": "1.27.5"
       }
     ]
   },
   "components": [
     {
       "type": "library",
-      "bom-ref": "pkg:golang/github.com/cilium/ebpf@v0.15.0",
+      "bom-ref": "pkg:golang/github.com/cilium/ebpf@v0.22.0",
       "name": "github.com/cilium/ebpf",
-      "version": "v0.15.0",
+      "version": "v0.22.0",
       "scope": "required",
       "licenses": [
         {
@@ -90,33 +90,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:golang/golang.org/x/sys@v0.15.0",
+      "bom-ref": "pkg:golang/golang.org/x/sys@v0.48.0",
       "name": "golang.org/x/sys",
-      "version": "v0.15.0",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "id": "BSD-3-Clause"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "bundled",
-          "value": "true"
-        },
-        {
-          "name": "bundled-in",
-          "value": "usr/local/netcheck/bin/netcheck-bpf"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:golang/golang.org/x/exp@20230224",
-      "name": "golang.org/x/exp",
-      "version": "v0.0.0-20230224173230-c95f2b4c22f2",
+      "version": "v0.48.0",
       "scope": "required",
       "licenses": [
         {
@@ -140,7 +116,7 @@
       "type": "library",
       "bom-ref": "netcheck-ebpf-header-set",
       "name": "cilium/ebpf example headers",
-      "version": "v0.15.0",
+      "version": "v0.22.0",
       "scope": "required",
       "licenses": [
         {

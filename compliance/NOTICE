@@ -4,16 +4,16 @@ Copyright 2026 Moechz
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 This product bundles the following third-party components in the binary
-`bin/netcheck-bpf` (Go, statically linked, modules vendored under
-`bpfcollector/vendor/`):
+`bin/netcheck-bpf` (Go 1.27.5, statically linked, dependencies pinned by
+`bpfcollector/go.mod`/`go.sum` and downloaded at build time):
 
-  - github.com/cilium/ebpf v0.15.0        MIT License
+  - Go standard library 1.27.5            BSD 3-Clause License
+      Copyright (c) 2009 The Go Authors
+  - github.com/cilium/ebpf v0.22.0        MIT License
       Copyright (c) 2017 Nathan Sweet
       Copyright (c) 2018, 2019 Cloudflare
       Copyright (c) 2019 Authors of Cilium
-  - golang.org/x/sys (indirect)           BSD 3-Clause License
-      Copyright (c) 2009 The Go Authors
-  - golang.org/x/exp (indirect)           BSD 3-Clause License
+  - golang.org/x/sys v0.48.0              BSD 3-Clause License
       Copyright (c) 2009 The Go Authors
 
 The eBPF program source `bpfcollector/_bpf/traffic.bpf.c` is built on the

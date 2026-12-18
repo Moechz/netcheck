@@ -29,13 +29,13 @@ DOCUMENTS: List[Tuple[str, str, str]] = [
     ("privileged-channel.md", "特权通道授权与最小权限 / Privileged Channel",
      "V1·S1：root 辅助服务的授权依据、能力清单与关闭方法"),
     ("privacy-policy.md", "隐私政策 / Privacy Policy",
-     "C2：处理的数据、保存期限、安全措施、第三方共享、删除途径"),
+     "C3：处理的数据、保存期限、安全措施、第三方共享、删除途径"),
     ("third-party-services.md", "第三方服务与数据去向 / Third-Party Services",
      "C4：ookla/iperf3 等外部调用、传输地域与共享情况"),
     ("data-rights.md", "用户数据权利 / Data Access, Correction, Deletion",
-     "C5：查阅、更正、导出、删除的确切途径与命令"),
+     "C5：隐私政策公开可达性与查阅、更正、导出、删除的确切途径"),
     ("licenses.md", "开源许可与依赖声明 / Licenses & Dependencies",
-     "C3：应用与第三方组件许可证、无 copyleft 捆绑声明"),
+     "C2：应用与第三方组件许可证、无 copyleft 捆绑声明"),
     ("supply-chain.md", "供应链与维护脚本 / Supply Chain",
      "S8·S9：仓库来源、构建复现、.deb 维护脚本与 SBOM"),
 ]
@@ -320,8 +320,8 @@ def build(source_dir: Path = SOURCE_DIR, output_dir: Path = OUTPUT_DIR) -> List[
         "<p>本页材料由安装包内的 <code>compliance/</code> 目录生成，与 "
         "<code>/usr/local/netcheck/compliance/</code> 中的文件逐字节一致，"
         "同时发布于 "
-        '<a href="https://github.com/Moechz/netcheck/tree/main/compliance">'
-        "github.com/Moechz/netcheck</a>。</p>"
+        '<a href="https://moechz.github.io/netcheck/">'
+        "moechz.github.io/netcheck</a>。</p>"
         '<div class="cards">' + "".join(cards) + "</div>"
         "<p>联系渠道 / Contact: <a href=\"https://github.com/Moechz/netcheck/issues\">github.com/Moechz/netcheck/issues</a></p>"
     )

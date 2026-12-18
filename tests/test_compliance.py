@@ -116,7 +116,6 @@ def test_licenses_shipped() -> None:
         "NOTICE": "third-party",
         "licenses/cilium-ebpf-MIT.txt": "MIT License",
         "licenses/golang-x-sys-BSD-3-Clause.txt": "Redistribution and use",
-        "licenses/golang-x-exp-BSD-3-Clause.txt": "Redistribution and use",
         "licenses/cilium-ebpf-examples-headers-BSD-2-Clause.txt": "Redistribution and use",
     }
     for relative, needle in required.items():
@@ -138,7 +137,7 @@ def test_generated_pages(builder, tmp: Path) -> None:
     check_true("pages.no_external_assets", not re.search(r'<(script|link)[^>]+src="http', privacy))
     index = (tmp / "index.html").read_text(encoding="utf-8")
     check_true("pages.index_links", index.count('class="card"') >= len(builder.DOCUMENTS))
-    check_true("pages.index_public_url", "github.com/Moechz/netcheck/tree/main/compliance" in index)
+    check_true("pages.index_public_url", "moechz.github.io/netcheck" in index)
 
     # The checked-in pages must match the Markdown sources exactly.
     for page in pages:

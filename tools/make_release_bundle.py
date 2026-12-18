@@ -65,7 +65,7 @@ def build(version: str) -> Path:
         "对应上架审核回复所需材料（V1/S1、C2–C8、S8/S9）。",
         "Materials requested by the app review team; see `compliance/README.md`",
         "inside the package (`/usr/local/netcheck/compliance/`) and at",
-        "https://github.com/Moechz/netcheck/tree/main/compliance",
+        "https://moechz.github.io/netcheck/",
         "",
         "## Contents",
         "",

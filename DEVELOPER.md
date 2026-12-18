@@ -4,7 +4,7 @@
 
 - Python 3.10+ (TOS 7 uses 3.10.12)
 - Node.js 18+ (for JS syntax checks and i18n tooling only; NOT required at runtime)
-- Go 1.23+ (builds `netcheck-bpf`; dependencies are vendored)
+- Go 1.27.5+ (builds `netcheck-bpf`; module versions are pinned by `bpfcollector/go.mod`/`go.sum`)
 - clang/libbpf development headers (only when regenerating `_bpf/traffic.bpf.o` on Linux)
 - dpkg-deb (optional; Linux/CI uses it, macOS falls back to the built-in GNU deb writer)
 - curl (for smoke tests)
@@ -72,6 +72,9 @@ netcheck/
 │   ├── netcheck-helper.service  # Privileged helper (User=root, 3 capabilities, R1 dossier shipped)
 │   └── netcheck-bpf.service    # Go/eBPF collector (User=root, 4 capabilities, read-only counters)
 ├── DEBIAN/                   # dpkg control scripts (preinst/postinst/prerm/postrm)
+├── LICENSE                   # Apache-2.0
+├── CHANGELOG.md              # release history and review-remediation notes
+├── docs/                     # GitHub Pages sources (help, privacy, notices, security)
 ├── compliance/              # 上架审核合规材料（隐私政策/第三方服务/数据权利/许可/特权通道/供应链 + SBOM）
 ├── webui/compliance/         # 由 compliance/*.md 生成的页面（随 webui.bz2 分发，关于页入口）
 ├── tools/build_deb.py        # Official staging, deterministic fallback deb writer, package validator
