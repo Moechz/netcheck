@@ -1,7 +1,7 @@
 {
   "backend_binary_sha256": "57baf0c00452eeba81bf03ff98b5993b310c8de6a47b41ea9066024bb5ce3852",
-  "bpf_collector_binary_sha256": "f9ec5895679bf3cafd054f718c210aadb72ac8cd7adc9760d3e8681a891af455",
+  "bpf_collector_binary_sha256": "3c70adfe688974e5d05ea18d1694bd4836e1faaaac5f6bca2dc73259805536c5",
   "helper_binary_sha256": "830654a28e143537e7fed35ed2b7465603bb2c80f9e39a15715d100ebacf19ce",
-  "version": "1.2.63",
-  "webui_bz2_sha256": "c5a05464df9a6dc5ba2d98f069e844dd377014a46db19493eeddaf49248e8358"
+  "version": "1.2.64",
+  "webui_bz2_sha256": "275d02829d8e532085f8b5153d8b23c6b4744df446e061bf4175eb91dbb9caee"
 }

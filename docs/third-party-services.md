@@ -1,7 +1,7 @@
 # 第三方服务 / 外部端点与数据去向说明
 # Third-Party Services, External Endpoints and Data Flows
 
-- 适用版本：NetCheck 1.2.63（应用 ID `netcheck`）
+- 适用版本：NetCheck 1.2.64（应用 ID `netcheck`）
 - 本文回答审核项 **C4**：带宽测速是否调用 ookla / iperf3 等外部服务，数据去向、
   传输地域与共享情况。
 - 结论先行：**NetCheck 不自带、不调用 Ookla 官方 CLI/SDK，也不捆绑 iperf3

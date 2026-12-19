@@ -188,17 +188,19 @@ out = failed_engine.fix("dns-reachable", "fix-dns",
 check("fix.verification_failure_is_error",
       (3002, "verification failed after repair"), (out["code"], out.get("message")))
 
-ntp_pending_engine = FixEngine(FakeConfig("helper"), helper=FakeHelper(ok=True),
-                               history_path=hist,
-                               run_check_fn=lambda cid: "fail")
-out = ntp_pending_engine.fix("ntp-server", "fix-time",
-                             {"unit": "ntp.service"}, True)
-check("fix.ntp_pending_not_failed",
-      (0, {"ntp-server": "pending"},
-       "ntp service restarted; synchronization is pending"),
-      (out["code"], out.get("verified"), out.get("message")))
-check("fix.ntp_pending_history", True,
-      ntp_pending_engine.history()[-1].get("verified_pending") is True)
+ntp_guide_engine = FixEngine(FakeConfig("helper"), helper=FakeHelper(ok=True),
+                             history_path=os.path.join(tmp, "ntp-guide-history.json"),
+                             run_check_fn=lambda cid: "fail")
+out = ntp_guide_engine.fix("ntp-server", "fix-time",
+                           {"unit": "ntp.service"}, True)
+check("fix.ntp_guide_only", (0, "guide"), (out["code"], out.get("mode")))
+check("fix.ntp_guide_command", True,
+      any("systemctl restart ntp.service" in line for line in out.get("guide", [])))
+check("fix.ntp_guide_no_helper_call", [], ntp_guide_engine.helper.calls)
+check("fix.ntp_guide_no_history", 0, len(ntp_guide_engine.history()))
+check("fix.ntp_not_mapped_to_action", True,
+      "ntp-server" not in fix_engine_module.CHECK_TO_ACTION
+      and "system-time" not in fix_engine_module.CHECK_TO_ACTION)
 
 # M3 device findings: ipv6 action mapping / net-reload iface / precheck na /
 # verify accepting warn|na / ipv6 verify failure is a real 3002 (never pending)
@@ -217,8 +219,8 @@ except ParamError:
 na_engine = FixEngine(FakeConfig("helper"), helper=FakeHelper(ok=True),
                       history_path=hist, run_check_fn=lambda cid: "na")
 check("fix.precheck_na_skips", 2002,
-      na_engine.fix("ntp-server", "fix-time",
-                    {"unit": "ntp.service"}, True)["code"])
+      na_engine.fix("dns-reachable", "fix-dns",
+                    {"iface": "eth0", "dns": ["223.5.5.5"]}, True)["code"])
 warn_engine = FixEngine(FakeConfig("helper"), helper=FakeHelper(ok=True),
                         history_path=hist, run_check_fn=lambda cid: "warn")
 check("fix.verify_warn_ok", 0,
@@ -245,9 +247,9 @@ out = engine2.fix("link-speed", "fix-link", {"iface": "eth0", "direction": "up"}
 check("fix.helper.ok", 0, out["code"])
 check("fix.helper.action", ("link-toggle", "eth0"), (helper.calls[0][0], helper.calls[0][1]["iface"]))
 check("fix.helper.verified", "pass", out["verified"]["link-speed"])
-# 4 original + dns(warn) + ipv6(3002) appended by the M3 block above;
-# the precheck-na path returns early and records no history entry
-check("fix.history.recorded", 6, len(engine2.history()))
+# 3 original + dns(warn) + ipv6(3002) appended above; NTP is guide-only since
+# 1.2.64 and records no history entry, and precheck-na returns early
+check("fix.history.recorded", 5, len(engine2.history()))
 check("fix.process_log_events",
       ["repair.request", "repair.precheck", "repair.execute", "repair.verify"],
       [item["event"] for item in engine2.history()[-1].get("log", [])])

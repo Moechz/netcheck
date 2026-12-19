@@ -9,12 +9,11 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 ACTIONS = ("link-toggle", "net-reload", "net-apply", "dns-set", "gateway-set",
-           "sysctl-ipv6", "mtu-set", "svc-restart", "snap-restore")
+           "sysctl-ipv6", "mtu-set", "snap-restore")
 
 IFACE_RE = re.compile(r"^[A-Za-z0-9_.-]{1,15}$")
 IPV4_RE = re.compile(
     r"^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$")
-UNIT_ENUM = {"systemd-networkd.service", "ntp.service", "netplug.service"}
 SNAP_ID_RE = re.compile(r"^[A-Fa-f0-9-]{1,64}$")
 
 
@@ -136,12 +135,6 @@ def validate(action: str, params: Dict[str, Any],
             raise ParamError("mtu out of range [1280,9000]")
         out = {"iface": ifc, "mtu": mtu}
 
-    elif action == "svc-restart":
-        unit = _req(p, "unit", str)
-        if unit not in UNIT_ENUM:
-            raise ParamError(f"unit not in enum: {unit!r}")
-        out = {"unit": unit}
-
     elif action == "snap-restore":
         snap_id = _req(p, "snapshot_id", str)
         if not SNAP_ID_RE.match(snap_id):
@@ -176,6 +169,4 @@ def build_argv(action: str, params: Dict[str, Any],
                  f"net.ipv6.conf.{params['iface']}.disable_ipv6=0"]]
     if action == "mtu-set":
         return [[bins["ip"], "link", "set", params["iface"], "mtu", str(params["mtu"])]]
-    if action == "svc-restart":
-        return [[bins["systemctl"], "restart", params["unit"]]]
     raise ParamError(f"action {action} has no direct argv (file-based)")

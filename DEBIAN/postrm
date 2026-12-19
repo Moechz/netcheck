@@ -11,6 +11,9 @@ case "$1" in
         rm -f /usr/www/netcheck
         rm -f /run/netcheck/token /run/netcheck/helper.sock /run/netcheck/bpf-traffic.sock
         rmdir /run/netcheck 2>/dev/null || rm -rf /run/netcheck
+        # Remove the narrow polkit policy installed for the non-root helper.
+        rm -f /etc/polkit-1/localauthority/50-local.d/60-netcheck.pkla
+        rm -f /etc/polkit-1/rules.d/60-netcheck.rules
         ;;
 esac
 

@@ -132,26 +132,38 @@ print(f"  metadata OK: netcheck v{version}, publisher={config['publisher']}")
 PY
 
 echo "== [6/8] Non-root main service and least-privilege check =="
-grep -q '^User=netcheck$' init.d/netcheck.service || fail "main service must run as netcheck"
+for unit in netcheck netcheck-helper netcheck-bpf; do
+    grep -q '^User=netcheck$' "init.d/${unit}.service" \
+        || fail "${unit} must run as netcheck (review item V1)"
+    grep -q '^Group=netcheck$' "init.d/${unit}.service" \
+        || fail "${unit} must run with Group=netcheck"
+    grep -q '^NoNewPrivileges=true$' "init.d/${unit}.service" \
+        || fail "${unit} must keep NoNewPrivileges=true"
+done
+if grep -RIEn '^User=(0|root)$|^Group=(0|root)$' init.d; then
+    fail "a service still runs as root"
+fi
 grep -q '^ExecStart=/usr/local/netcheck/bin/netcheck$' init.d/netcheck.service \
     || fail "main service must use the official /usr/local path"
-grep -q '^NoNewPrivileges=true$' init.d/netcheck.service \
-    || fail "main service must keep NoNewPrivileges=true"
 grep -q '^RestrictAddressFamilies=' init.d/netcheck.service \
     || fail "main service must restrict address families"
 for unit in netcheck-helper netcheck-bpf; do
-    # uid 0（数字形式）≡ root：TOS 部分安装会把名字 "root" 重映射到无能力的诱饵账户
-    grep -q '^User=0$' "init.d/${unit}.service" || fail "${unit} must run as uid 0 (numeric, remap-safe)"
+    grep -q '^AmbientCapabilities=' "init.d/${unit}.service" \
+        || fail "${unit} must grant its capabilities via AmbientCapabilities"
     grep -q '^CapabilityBoundingSet=' "init.d/${unit}.service" \
         || fail "${unit} must declare a capability bounding set"
-    grep -q '^NoNewPrivileges=true$' "init.d/${unit}.service" \
-        || fail "${unit} must set NoNewPrivileges=true"
     case "$(grep '^CapabilityBoundingSet=' "init.d/${unit}.service")" in
         *CAP_SYS_ADMIN*) fail "${unit} must not grant CAP_SYS_ADMIN" ;;
     esac
 done
+grep -q '^AmbientCapabilities=CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN$' \
+    init.d/netcheck-helper.service || fail "helper ambient capability set changed unexpectedly"
 grep -q '^CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN$' \
     init.d/netcheck-helper.service || fail "helper capability set changed unexpectedly"
+grep -q '^AmbientCapabilities=CAP_BPF CAP_PERFMON CAP_NET_RAW$' \
+    init.d/netcheck-bpf.service || fail "collector ambient capability set changed unexpectedly"
+grep -q '^CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_NET_RAW$' \
+    init.d/netcheck-bpf.service || fail "collector capability set changed unexpectedly"
 
 echo "== [7/8] Stage and package =="
 python3 tools/build_deb.py "$PLATFORM" || fail "Deb builder"

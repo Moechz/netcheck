@@ -1,6 +1,6 @@
 # NetCheck — Network Diagnostics & Repair for TOS 7
 
-![Release](https://img.shields.io/badge/release-1.2.63-2E8B52) ![TOS](https://img.shields.io/badge/platform-TerraMaster%20TOS%207-1877f2) ![Languages](https://img.shields.io/badge/i18n-23%20languages-0d9488)
+![Release](https://img.shields.io/badge/release-1.2.64-2E8B52) ![TOS](https://img.shields.io/badge/platform-TerraMaster%20TOS%207-1877f2) ![Languages](https://img.shields.io/badge/i18n-23%20languages-0d9488)
 
 **NetCheck** is a network health application for TerraMaster NAS running **TOS 7**. It diagnoses connectivity problems from the TOS web UI, explains what broke and where, and walks you through safe repairs — no SSH required.
 
@@ -56,7 +56,7 @@ attached to every Release as `netcheck_<version>_src.tar.gz` with its SHA-256.
 | `webui/` | SPA shell, assets and generated in-package compliance pages |
 | `bpfcollector/` | Go/eBPF collector source, BPF program, vendored headers, `go.mod`/`go.sum` |
 | `DEBIAN/` | dpkg maintainer scripts (`preinst`/`postinst`/`prerm`/`postrm`) |
-| `init.d/` | systemd units (main backend, privileged helper, eBPF collector) |
+| `init.d/` | systemd units (non-root backend, repair helper, eBPF collector) |
 | `tools/` | deb builder, compliance/README generators, release helpers |
 | `tests/` | packaging, compliance, i18n and API tests |
 | `compliance/` | privacy policy, third-party services, data rights, licences, privileged-channel and supply-chain dossier |
@@ -74,28 +74,28 @@ Download the package matching your NAS architecture from [Releases](https://gith
 **Which package do I need?** Run `dpkg --print-architecture` over SSH — its output (`amd64` or `arm64`) is exactly the file suffix you need. Alternatively, check the CPU in TOS Control Panel: Intel/AMD processors → `amd64`, ARM processors → `arm64`. The suffix always matches the package's internal Debian architecture, so `dpkg -i` will also refuse a mismatched one.
 
 ```bash
-curl -LO https://github.com/Moechz/netcheck/releases/download/v1.2.63/netcheck_1.2.63_amd64.deb
-curl -LO https://github.com/Moechz/netcheck/releases/download/v1.2.63/netcheck_1.2.63_amd64.deb.sha256
-shasum -a 256 -c netcheck_1.2.63_amd64.deb.sha256   # optional integrity check
-sudo dpkg -i netcheck_1.2.63_amd64.deb
+curl -LO https://github.com/Moechz/netcheck/releases/download/v1.2.64/netcheck_1.2.64_amd64.deb
+curl -LO https://github.com/Moechz/netcheck/releases/download/v1.2.64/netcheck_1.2.64_amd64.deb.sha256
+shasum -a 256 -c netcheck_1.2.64_amd64.deb.sha256   # optional integrity check
+sudo dpkg -i netcheck_1.2.64_amd64.deb
 ```
 
 After installation, open NetCheck from the TOS desktop and create the admin account on first launch.
 
-## Current release: 1.2.63
+## Current release: 1.2.64
 
 | Architecture | For NAS with | Package | SHA-256 |
 |---|---|---|---|
-| amd64 (x86-64) | Intel / AMD 64-bit models | [netcheck_1.2.63_amd64.deb](https://github.com/Moechz/netcheck/releases/download/v1.2.63/netcheck_1.2.63_amd64.deb) | `d484ba003acab0b744e7f2a2c438be8707fecd6b047a8ccb2ce45180ecf7cef2` |
-| arm64 (aarch64) | ARM 64-bit models | [netcheck_1.2.63_arm64.deb](https://github.com/Moechz/netcheck/releases/download/v1.2.63/netcheck_1.2.63_arm64.deb) | `1da83bbcac1b5c6b947f87eee8231135b2c686b36c7dcbfb2e949473d0dd6934` |
+| amd64 (x86-64) | Intel / AMD 64-bit models | [netcheck_1.2.64_amd64.deb](https://github.com/Moechz/netcheck/releases/download/v1.2.64/netcheck_1.2.64_amd64.deb) | `6a3d6a7ff0a696e6777ed3f81ea92132796efc6a6d9e821417eaefa9ebb00fd6` |
+| arm64 (aarch64) | ARM 64-bit models | [netcheck_1.2.64_arm64.deb](https://github.com/Moechz/netcheck/releases/download/v1.2.64/netcheck_1.2.64_arm64.deb) | `b056c70e9ec7d130184772f644532e79af1dfff0041e1b624c6aa93e4c41f1f1` |
 
 Not sure? `dpkg --print-architecture` over SSH tells you which one. 不确定机型时，SSH 执行 `dpkg --print-architecture`，输出什么后缀就下载哪个包。
 
 ## Verify
 
 ```bash
-shasum -a 256 -c netcheck_1.2.63_amd64.deb.sha256
-shasum -a 256 -c netcheck_1.2.63_arm64.deb.sha256
+shasum -a 256 -c netcheck_1.2.64_amd64.deb.sha256
+shasum -a 256 -c netcheck_1.2.64_arm64.deb.sha256
 ```
 
 ## 🛠 Build from source
@@ -132,10 +132,10 @@ per-item deletion paths and export options.
 ## 🔐 Compliance & policies
 
 Privacy policy, third-party service and data-flow disclosure, open-source
-licence notices, user data access/correction/deletion paths, the privileged
-channel (R1) authorisation dossier and the software bill of materials ship with
-every package under `/usr/local/netcheck/compliance/`, and are published as
-rendered pages at <https://moechz.github.io/netcheck/>:
+licence notices, user data access/correction/deletion paths, the non-root
+privilege model dossier and the software bill of materials ship with every
+package under `/usr/local/netcheck/compliance/`, and are published as rendered
+pages at <https://moechz.github.io/netcheck/>:
 
 - [Help, usage and issue reporting](https://moechz.github.io/netcheck/) — the `help` URL in `config.ini`
 - [Privacy policy](https://moechz.github.io/netcheck/privacy.html)
@@ -143,11 +143,46 @@ rendered pages at <https://moechz.github.io/netcheck/>:
 - [Licences & dependencies](https://moechz.github.io/netcheck/licenses.html)
 - [Third-party services & data flows](https://moechz.github.io/netcheck/third-party-services.html)
 - [Data access, correction and deletion](https://moechz.github.io/netcheck/data-rights.html)
-- [Privileged channel (root helper) authorisation & least privilege](https://moechz.github.io/netcheck/privileged-channel.html)
+- [Non-root privilege model: capabilities, authorisation & verification](https://moechz.github.io/netcheck/privileged-channel.html)
 - [Supply chain & build provenance](https://moechz.github.io/netcheck/supply-chain.html)
 - [Security and CVE remediation note](https://moechz.github.io/netcheck/security.html)
 - [Software bill of materials](compliance/SBOM.json)
-- [Per-architecture package manifest](release/1.2.63/MANIFEST.amd64.json) (package SHA-256 and every packaged file hash)
+- [Per-architecture package manifest](release/1.2.64/MANIFEST.amd64.json) (package SHA-256 and every packaged file hash)
+
+## Privilege model and verification
+
+NetCheck 1.2.64 removes root from **all** services (review item V1). The
+backend, repair helper and eBPF collector run as the same dedicated non-root
+`netcheck` account, with no setuid/setgid files and no `CAP_SYS_ADMIN`:
+
+| Unit | Capabilities (ambient + bounding) | Why |
+|---|---|---|
+| `netcheck.service` | none | backend, WebUI API, diagnostics |
+| `netcheck-helper.service` | `CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN` | write root-owned `/etc/systemd/network` files while keeping them root-owned; `ip link` / IPv6 sysctl |
+| `netcheck-bpf.service` | `CAP_BPF CAP_PERFMON CAP_NET_RAW` | load the socket-filter eBPF program and open AF_PACKET sockets; no CAP_NET_ADMIN is needed |
+
+systemd-networkd / systemd-resolved D-Bus methods are authorised by a narrow
+polkit policy installed by the package (networkd reload/reconfigure and
+resolved DNS set/revert only). It does **not** grant systemd unit management,
+which is why the NTP service restart is guide-only (`sudo systemctl restart
+ntp.service`) instead of being executed by the helper. All services keep
+`NoNewPrivileges=true`; the helper preserves root ownership of network files
+after each atomic replacement.
+
+Verify on a device:
+
+```bash
+systemctl show -p User -p Group -p AmbientCapabilities \
+  -p CapabilityBoundingSet -p NoNewPrivileges \
+  netcheck.service netcheck-helper.service netcheck-bpf.service
+find /usr/local/netcheck -perm -4000 -o -perm -2000
+getcap -r /usr/local/netcheck 2>/dev/null
+grep -RIn -E '^User=(0|root)$' /usr/local/netcheck/init.d
+```
+
+The full rationale, local test evidence and the narrow polkit policy are in
+[the privilege-model dossier](https://moechz.github.io/netcheck/privileged-channel.html)
+and in `compliance/privileged-channel.md` inside the package.
 
 ## Privacy
 

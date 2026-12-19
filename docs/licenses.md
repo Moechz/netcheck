@@ -1,7 +1,7 @@
 # 开源许可证与依赖许可声明
 # Open-Source Licenses and Dependency Notices
 
-- 适用版本：NetCheck 1.2.63（应用 ID `netcheck`）
+- 适用版本：NetCheck 1.2.64（应用 ID `netcheck`）
 - 本文回答审核项 **C3**。许可证全文随包分发于
   `/usr/local/netcheck/compliance/licenses/`，应用本体许可证为
   `/usr/local/netcheck/LICENSE`，版权与第三方声明为

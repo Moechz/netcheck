@@ -776,18 +776,43 @@ def validate_package(path: Path, platform: str) -> None:
     if sbom.get("bomFormat") != "CycloneDX" or len(sbom.get("components", [])) < 5:
         raise ValueError("compliance SBOM.json is incomplete")
 
-    # Least-privilege service units (audit item V1/S1): the root units must ship
-    # with an explicit capability bounding set and NoNewPrivileges.
-    helper_unit = data_files["usr/local/netcheck/init.d/netcheck-helper.service"].decode("utf-8")
-    if "CapabilityBoundingSet=" not in helper_unit or "NoNewPrivileges=true" not in helper_unit:
-        raise ValueError("helper unit is missing the least-privilege capability set")
-    if "CAP_SYS_ADMIN" in helper_unit.split("CapabilityBoundingSet=")[1].split("\n")[0]:
-        raise ValueError("helper unit must not grant CAP_SYS_ADMIN")
-    bpf_unit = data_files["usr/local/netcheck/init.d/netcheck-bpf.service"].decode("utf-8")
-    if "CapabilityBoundingSet=" not in bpf_unit or "NoNewPrivileges=true" not in bpf_unit:
-        raise ValueError("BPF collector unit is missing the least-privilege capability set")
-    main_unit = data_files["usr/local/netcheck/init.d/netcheck.service"].decode("utf-8")
-    if "RestrictAddressFamilies=" not in main_unit or "NoNewPrivileges=true" not in main_unit:
+    # Least-privilege service units (audit item V1/S1): all three services must
+    # run as the non-root netcheck account. The helper and collector get their
+    # capabilities through AmbientCapabilities; no unit may grant CAP_SYS_ADMIN.
+    units = {}
+    for unit_name in ("netcheck", "netcheck-helper", "netcheck-bpf"):
+        unit_text = data_files[
+            f"usr/local/netcheck/init.d/{unit_name}.service"].decode("utf-8")
+        units[unit_name] = unit_text
+        if "\nUser=netcheck\n" not in unit_text:
+            raise ValueError(f"{unit_name} must run as the non-root netcheck user")
+        if "\nGroup=netcheck\n" not in unit_text:
+            raise ValueError(f"{unit_name} must run with Group=netcheck")
+        if "NoNewPrivileges=true" not in unit_text:
+            raise ValueError(f"{unit_name} must keep NoNewPrivileges=true")
+        for directive in ("CapabilityBoundingSet=", "AmbientCapabilities="):
+            line = next((item for item in unit_text.splitlines()
+                         if item.startswith(directive)), "")
+            if "CAP_SYS_ADMIN" in line:
+                raise ValueError(f"{unit_name} must not grant CAP_SYS_ADMIN")
+    helper_unit = units["netcheck-helper"]
+    bpf_unit = units["netcheck-bpf"]
+    for unit_name, unit_text in (("netcheck-helper", helper_unit),
+                                 ("netcheck-bpf", bpf_unit)):
+        if "AmbientCapabilities=" not in unit_text:
+            raise ValueError(f"{unit_name} is missing AmbientCapabilities")
+        if "CapabilityBoundingSet=" not in unit_text:
+            raise ValueError(f"{unit_name} is missing the capability bounding set")
+    if "CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN" not in helper_unit:
+        raise ValueError("helper capability set changed unexpectedly")
+    if "AmbientCapabilities=CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN" not in helper_unit:
+        raise ValueError("helper ambient capability set changed unexpectedly")
+    if "CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_NET_RAW" not in bpf_unit:
+        raise ValueError("BPF collector capability set changed unexpectedly")
+    if "AmbientCapabilities=CAP_BPF CAP_PERFMON CAP_NET_RAW" not in bpf_unit:
+        raise ValueError("BPF collector ambient capability set changed unexpectedly")
+    main_unit = units["netcheck"]
+    if "RestrictAddressFamilies=" not in main_unit:
         raise ValueError("main service unit lost its hardening directives")
 
     # The unpacked frontend must expose the generated compliance pages.

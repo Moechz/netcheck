@@ -4,7 +4,7 @@
 Usage
 -----
   python3 tools/github_release.py inspect
-  python3 tools/github_release.py publish [--version 1.2.63] [--repo Moechz/netcheck]
+  python3 tools/github_release.py publish [--version 1.2.64] [--repo Moechz/netcheck]
                                           [--prerelease] [--dry-run]
 
 What `publish` does (all through the GitHub REST API, token read from
@@ -61,15 +61,15 @@ COMPLIANCE_SECTION = """
 ## 🔐 Compliance & policies
 
 Privacy policy, third-party service and data-flow disclosure, open-source
-licence notices, user data access/correction/deletion paths, the privileged
-channel (R1) authorisation dossier and the software bill of materials ship with
-every package under `/usr/local/netcheck/compliance/`, and are published here:
+licence notices, user data access/correction/deletion paths, the non-root
+privilege-model dossier and the software bill of materials ship with every
+package under `/usr/local/netcheck/compliance/`, and are published here:
 
 - [Privacy policy](compliance/privacy-policy.md)
 - [Third-party services & data flows](compliance/third-party-services.md)
 - [Data access, correction and deletion](compliance/data-rights.md)
 - [Licences & dependencies](compliance/licenses.md)
-- [Privileged channel (root helper) authorisation & least privilege](compliance/privileged-channel.md)
+- [Non-root privilege model: capabilities, authorisation & verification](compliance/privileged-channel.md)
 - [Supply chain & build provenance](compliance/supply-chain.md)
 - [Software bill of materials](compliance/SBOM.json)
 """
@@ -98,8 +98,8 @@ sudo dpkg -i netcheck_{version}_amd64.deb
 
 ### Compliance material submitted with this version
 
-- `compliance/` — privacy policy, third-party services, data rights, licences, privileged-channel (R1)
-  dossier, supply chain and SBOM (also shipped inside the package)
+- `compliance/` — privacy policy, third-party services, data rights, licences, non-root
+  privilege-model dossier, supply chain and SBOM (also shipped inside the package)
 - `release/{version}/` — per-architecture `MANIFEST.*.json` (package SHA-256 plus every packaged file
   hash), the Debian maintainer scripts as shipped, the platform contract and `SHA256SUMS`
 
@@ -111,7 +111,7 @@ sudo dpkg -i netcheck_{version}_amd64.deb
 
 ### 合规材料（随包分发）
 
-- `compliance/`：隐私政策、第三方服务与数据去向、数据权利、开源许可、特权通道（R1）授权说明、
+- `compliance/`：隐私政策、第三方服务与数据去向、数据权利、开源许可、非 root 权限模型说明、
   供应链与 SBOM；
 - `release/{version}/`：双架构 `MANIFEST.*.json`（包 SHA-256 + 包内每个文件哈希）、随包维护脚本、
   平台契约与 `SHA256SUMS`。
@@ -127,21 +127,22 @@ shasum -a 256 -c netcheck_{version}_arm64.deb.sha256
 """
 
 SUMMARY_EN = (
-    "Compliance release for the TOS app-store review: ships the complete compliance dossier "
-    "(privacy policy, open-source licences and dependency notices, third-party service and data-flow "
-    "disclosure, user data access/correction/deletion paths, supply-chain provenance, SBOM) both inside "
-    "the package and in this repository, and tightens the privileged services to a minimal capability "
-    "set - `netcheck-helper.service` keeps only CAP_CHOWN, CAP_DAC_OVERRIDE and CAP_NET_ADMIN, "
-    "`netcheck-bpf.service` only CAP_NET_ADMIN, CAP_NET_RAW, CAP_BPF and CAP_PERFMON, both with "
-    "NoNewPrivileges=true. No functional change for users; the privileged channel can be disabled with "
-    "`repair.mode=guide`."
+    "V1 remediation for the TOS app-store review: **all three systemd services now run as the "
+    "dedicated non-root `netcheck` account** (no `User=0`, no setuid/setgid, no CAP_SYS_ADMIN). "
+    "`netcheck-helper.service` uses only CAP_CHOWN, CAP_DAC_OVERRIDE and CAP_NET_ADMIN; "
+    "`netcheck-bpf.service` uses only CAP_BPF, CAP_PERFMON and CAP_NET_RAW (CAP_NET_ADMIN is not "
+    "needed). A narrow polkit policy authorises only networkd reload/reconfigure and resolved DNS "
+    "set/revert; systemd unit management is not granted, so the NTP restart is guide-only. The "
+    "compliance dossier (including the privilege-model evidence and verification commands) ships in "
+    "the package and is published in the repository."
 )
 SUMMARY_ZH = (
-    "面向 TOS 应用上架审核的合规版本：随包（并在本仓库）提供完整合规材料（隐私政策、开源许可与依赖声明、"
-    "第三方服务与数据去向、用户数据查阅/更正/删除途径、供应链来源、SBOM），并将特权服务收紧到最小能力集——"
-    "`netcheck-helper.service` 仅保留 CAP_CHOWN / CAP_DAC_OVERRIDE / CAP_NET_ADMIN，"
-    "`netcheck-bpf.service` 仅保留 CAP_NET_ADMIN / CAP_NET_RAW / CAP_BPF / CAP_PERFMON，均启用 "
-    "NoNewPrivileges。对用户功能无影响；特权通道可通过 `repair.mode=guide` 关闭。"
+    "面向 TOS 应用上架审核的 V1 整改：**三个 systemd 服务全部以专用非 root 账户 netcheck 运行**"
+    "（不使用 User=0，包内无 setuid/setgid，不授予 CAP_SYS_ADMIN）。`netcheck-helper.service` 仅保留 "
+    "CAP_CHOWN / CAP_DAC_OVERRIDE / CAP_NET_ADMIN；`netcheck-bpf.service` 仅保留 CAP_BPF / "
+    "CAP_PERFMON / CAP_NET_RAW（不再需要 CAP_NET_ADMIN）。仅对 networkd reload/reconfigure 与 "
+    "resolved DNS set/revert 安装窄范围 polkit 授权，不授予 systemd unit 管理权限，因此 NTP 重启改为指引模式。"
+    "合规材料（含权限模型证据与验证命令）随包分发并在仓库公开。"
 )
 
 

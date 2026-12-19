@@ -1,7 +1,11 @@
 """FixEngine: precheck -> backup -> execute -> verify -> rollback -> audit (F11/F12).
 
-repair.mode=helper: executes via the privileged helper (R1 contract approved).
+repair.mode=helper: executes via the non-root helper (capabilities + narrow polkit).
 repair.mode=guide:  returns paste-ready guidance text (degradation path).
+
+NTP service restart (svc-restart) is guide-only since 1.2.64: systemd unit
+management requires CAP_SYS_ADMIN or a polkit manage-units grant, neither of
+which the non-root helper is given. The other eight whitelist actions remain.
 """
 from __future__ import annotations
 import hashlib
@@ -27,7 +31,6 @@ CHECK_TO_ACTION = {
     "ipv6-global-addr": "net-reload", "ipv6-default-route": "net-reload",
     "ipv6-reach": "net-reload",
     "mtu-probe": "mtu-set", "wan-ping": "gateway-set",
-    "system-time": "svc-restart", "ntp-server": "svc-restart",
 }
 
 # post-repair verification: related checks to re-run (design 6.1)
@@ -127,12 +130,18 @@ class FixEngine:
             return {"code": 1002, "message": "no automatic fix available"}
         if not fixable:
             return {"code": 1002, "message": "no automatic fix available"}
+        # systemd unit restart requires CAP_SYS_ADMIN or polkit manage-units.
+        # The non-root helper intentionally has neither (V1): keep the NTP
+        # repair as a paste-ready guide instead of silently failing.
+        if fixable == "fix-time":
+            if GUIDE.get(fixable):
+                return {"code": 0, "mode": "guide", "guide": GUIDE[fixable]}
+            return {"code": 1002, "message": "no automatic fix available"}
         # server-controlled action override (app.py: sysctl vs re-solicit for IPv6)
         action = context.get("action") or CHECK_TO_ACTION.get(
             check_id, fixable if fixable in
             ("link-toggle", "net-apply", "dns-set",
-             "gateway-set", "sysctl-ipv6", "mtu-set",
-             "svc-restart") else "")
+             "gateway-set", "sysctl-ipv6", "mtu-set") else "")
         if not action:
             if GUIDE.get(fixable):
                 return {"code": 0, "mode": "guide", "guide": GUIDE[fixable]}

@@ -152,14 +152,27 @@ def test_service_units() -> None:
     main = (ROOT / "init.d/netcheck.service").read_text(encoding="utf-8")
     check_true("unit.helper.capabilities",
                "CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN" in helper)
+    check_true("unit.helper.ambient",
+               "AmbientCapabilities=CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN" in helper)
     check_true("unit.helper.no_sys_admin", "CAP_SYS_ADMIN" not in helper.split(
         "CapabilityBoundingSet=")[1].split("\n")[0])
+    check_true("unit.helper.no_sys_admin_ambient", "CAP_SYS_ADMIN" not in helper.split(
+        "AmbientCapabilities=")[1].split("\n")[0])
     check_true("unit.helper.nnp", "NoNewPrivileges=true" in helper)
     check_true("unit.helper.address_families", "RestrictAddressFamilies=" in helper)
     check_true("unit.bpf.capabilities",
-               "CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_BPF CAP_PERFMON" in bpf)
+               "CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_NET_RAW" in bpf)
+    check_true("unit.bpf.ambient",
+               "AmbientCapabilities=CAP_BPF CAP_PERFMON CAP_NET_RAW" in bpf)
+    check_true("unit.bpf.no_net_admin", "CAP_NET_ADMIN" not in bpf.split(
+        "CapabilityBoundingSet=")[1].split("\n")[0])
     check_true("unit.bpf.memlock", "LimitMEMLOCK=infinity" in bpf)
     check_true("unit.main.non_root", "\nUser=netcheck\n" in main)
+    check_true("unit.helper.non_root", "\nUser=netcheck\n" in helper)
+    check_true("unit.bpf.non_root", "\nUser=netcheck\n" in bpf)
+    for unit_text in (main, helper, bpf):
+        check_true("unit.no_root_user", "\nUser=0\n" not in unit_text
+                   and "\nUser=root\n" not in unit_text)
     check_true("unit.main.hardened",
                "NoNewPrivileges=true" in main and "RestrictAddressFamilies=" in main)
     for unit in ("netcheck.service", "netcheck-helper.service", "netcheck-bpf.service"):
@@ -168,6 +181,17 @@ def test_service_units() -> None:
     postrm = (ROOT / "DEBIAN/postrm").read_text(encoding="utf-8")
     check_true("postrm.purge_data", 'rm -rf "${APP_DIR}/data"' in postrm
                and 'rm -rf "${APP_DIR}/logs"' in postrm)
+    postinst = (ROOT / "DEBIAN/postinst").read_text(encoding="utf-8")
+    check_true("postinst.polkit_pkla",
+               "60-netcheck.pkla" in postinst
+               and "org.freedesktop.network1.reload" in postinst
+               and "org.freedesktop.resolve1.revert" in postinst)
+    check_true("postinst.polkit_rules", "60-netcheck.rules" in postinst
+               and "polkit.addRule" in postinst)
+    check_true("postinst.no_unit_management",
+               "org.freedesktop.systemd1.manage-units" not in postinst)
+    check_true("postrm.polkit_cleanup",
+               "60-netcheck.pkla" in postrm and "60-netcheck.rules" in postrm)
 
 
 def main() -> int:

@@ -154,6 +154,48 @@ fi
 install -m 0644 "$APP_DIR/init.d/netcheck.service" /etc/systemd/system/netcheck.service
 install -m 0644 "$APP_DIR/init.d/netcheck-helper.service" /etc/systemd/system/netcheck-helper.service
 install -m 0644 "$APP_DIR/init.d/netcheck-bpf.service" /etc/systemd/system/netcheck-bpf.service
+
+# All three services run as the netcheck account (review item V1). Repair an
+# upgrade from the 1.2.63 root-owned runtime directory so the non-root helper
+# and collector can create their sockets. /run is cleared at boot, so this is
+# an upgrade-only repair; the helper unit also normalizes it at every start.
+install -d -o "${APPID}" -g "${APPID}" -m 0700 /run/netcheck 2>/dev/null || true
+
+# ---- Narrow polkit authorization for the non-root repair helper -------------
+# The helper keeps CAP_NET_ADMIN for ip/sysctl, but systemd-networkd/resolved
+# authorize their D-Bus methods through polkit (ambient capabilities alone are
+# not accepted on TOS-class systemd 249 - verified 2026-12-19). Grant only the
+# four network actions the helper actually calls; systemd unit management and
+# CAP_SYS_ADMIN are deliberately NOT granted (the NTP restart is guide-only).
+# TOS 7's polkit 0.105 reads .pkla; newer polkit reads JS rules. Install both
+# so the same package works across the platform's polkit generations.
+install -d -m 0755 /etc/polkit-1/localauthority/50-local.d 2>/dev/null || true
+cat > /etc/polkit-1/localauthority/50-local.d/60-netcheck.pkla <<EOF
+# NetCheck non-root repair helper (package-managed; removed on uninstall).
+# Only networkd reload/reconfigure and resolved DNS set/revert are authorized.
+[NetCheck network repair]
+Identity=unix-user:${APPID}
+Action=org.freedesktop.network1.reload;org.freedesktop.network1.reconfigure;org.freedesktop.resolve1.set-dns-servers;org.freedesktop.resolve1.revert
+ResultAny=yes
+ResultInactive=yes
+ResultActive=yes
+EOF
+install -d -m 0755 /etc/polkit-1/rules.d 2>/dev/null || true
+cat > /etc/polkit-1/rules.d/60-netcheck.rules <<EOF
+// NetCheck non-root repair helper (package-managed; removed on uninstall).
+// Only networkd reload/reconfigure and resolved DNS set/revert are authorized.
+polkit.addRule(function(action, subject) {
+    if (subject.user == "${APPID}" &&
+        (action.id == "org.freedesktop.network1.reload" ||
+         action.id == "org.freedesktop.network1.reconfigure" ||
+         action.id == "org.freedesktop.resolve1.set-dns-servers" ||
+         action.id == "org.freedesktop.resolve1.revert")) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});
+EOF
+
 systemctl daemon-reload
 systemctl enable netcheck.service netcheck-helper.service netcheck-bpf.service >/dev/null 2>&1 || true
 systemctl restart netcheck-helper.service netcheck-bpf.service netcheck.service || true

@@ -69,8 +69,8 @@ netcheck/
 │       └── app.js            # Hash router + all views
 ├── init.d/
 │   ├── netcheck.service      # Main service (User=netcheck)
-│   ├── netcheck-helper.service  # Privileged helper (User=root, 3 capabilities, R1 dossier shipped)
-│   └── netcheck-bpf.service    # Go/eBPF collector (User=root, 4 capabilities, read-only counters)
+│   ├── netcheck-helper.service  # Repair helper (User=netcheck, ambient CAP_CHOWN/CAP_DAC_OVERRIDE/CAP_NET_ADMIN)
+│   └── netcheck-bpf.service    # Go/eBPF collector (User=netcheck, ambient CAP_BPF/CAP_PERFMON/CAP_NET_RAW)
 ├── DEBIAN/                   # dpkg control scripts (preinst/postinst/prerm/postrm)
 ├── LICENSE                   # Apache-2.0
 ├── CHANGELOG.md              # release history and review-remediation notes
@@ -174,13 +174,19 @@ into the package under `/usr/local/netcheck/compliance/` together with
 maintainer-script hashes). `tests/test_compliance.py` and `tests/test_packaging.py`
 fail the build if any of it drifts.
 
-Least privilege is enforced by the units and checked at build time: the main
-service stays `User=netcheck`, while the two root units declare an explicit
-`CapabilityBoundingSet` plus `NoNewPrivileges=true`
-(`netcheck-helper.service`: `CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN`;
-`netcheck-bpf.service`: `CAP_NET_ADMIN CAP_NET_RAW CAP_BPF CAP_PERFMON`).
-Mount-namespace sandboxing cannot be enabled yet (226/NAMESPACE on TOS 6.12.63,
-see Known Limitations).
+Least privilege is enforced by the units and checked at build time: **all
+three** services run as `User=netcheck` / `Group=netcheck` and set
+`NoNewPrivileges=true`. The helper declares
+`AmbientCapabilities=CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN`;
+the collector declares
+`AmbientCapabilities=CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_NET_RAW`.
+No unit grants `CAP_SYS_ADMIN` and no setuid/setgid file ships. The helper's
+systemd-networkd/resolved D-Bus calls are covered by a narrow polkit policy
+installed by postinst (network1 reload/reconfigure, resolve1 DNS set/revert
+only); systemd unit management is not granted, so NTP restart is guide-only.
+`tests/test_packaging.py`, `tests/test_compliance.py`, `build.sh` and
+`tools/build_deb.py` fail if the units drift. Mount-namespace sandboxing cannot
+be enabled yet (226/NAMESPACE on TOS 6.12.63, see Known Limitations).
 
 ## Review submission bundle
 

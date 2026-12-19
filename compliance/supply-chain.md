@@ -1,7 +1,7 @@
 # 供应链与构建来源说明（含 .deb 维护脚本）
 # Supply Chain, Build Provenance and Debian Maintainer Scripts
 
-- 适用版本：NetCheck 1.2.63（应用 ID `netcheck`）
+- 适用版本：NetCheck 1.2.64（应用 ID `netcheck`）
 - 本文回答审核项 **S8 / S9（可选补充）**：`.deb`、维护脚本与仓库来源说明。
 
 ---
@@ -39,8 +39,8 @@
 #       dpkg-deb（Linux 可选；无 dpkg-deb 时使用内置 GNU deb 写入器）
 
 cd netcheck
-./build.sh amd64       # 产出 netcheck_1.2.63_amd64.deb + .sha256
-./build.sh arm64       # 产出 netcheck_1.2.63_arm64.deb + .sha256
+./build.sh amd64       # 产出 netcheck_1.2.64_amd64.deb + .sha256
+./build.sh arm64       # 产出 netcheck_1.2.64_arm64.deb + .sha256
 ```
 
 `build.sh` 的 8 个强制步骤：
@@ -51,7 +51,7 @@ cd netcheck
 4. 行尾检查（禁止 CRLF）；
 5. TOS 元数据校验（`config.ini` / `DEBIAN/control` / `version.json` 版本一致、
    14 种官方语言、图标 512×512 等）；
-6. 主服务必须为非 root（`User=netcheck`）且使用官方路径；
+6. 三个服务必须为非 root（`User=netcheck` / `Group=netcheck`），helper/collector 必须使用 ambient capabilities 并声明 capability bounding set，且不得授予 `CAP_SYS_ADMIN`；主服务使用官方路径；
 7. 契约（`contract/expected.json`）与 `webui.bz2` 生成、合规材料（本目录）打包、
    SBOM 与 MANIFEST 生成；
 8. Debian 打包与结构校验（成员顺序、`./` 前缀布局、架构、md5sums、必需文件、
@@ -67,7 +67,7 @@ javascript-obfuscator 处理（L2）。上述工具版本记录于 SBOM 的 `met
 四个脚本位于包的 control 成员中，可直接抽取核验：
 
 ```bash
-dpkg-deb -e netcheck_1.2.63_amd64.deb /tmp/netcheck-control
+dpkg-deb -e netcheck_1.2.64_amd64.deb /tmp/netcheck-control
 ls -l /tmp/netcheck-control      # control md5sums preinst postinst prerm postrm
 sha256sum /tmp/netcheck-control/postinst /tmp/netcheck-control/prerm \
           /tmp/netcheck-control/postrm /tmp/netcheck-control/preinst
@@ -76,7 +76,7 @@ sha256sum /tmp/netcheck-control/postinst /tmp/netcheck-control/prerm \
 | 脚本 | 行为摘要（仅使用幂等命令，无网络访问、无脚本下载） |
 |---|---|
 | `preinst` | 空操作（`exit 0`）。刻意保持最小：即使专用账户尚未创建，dpkg 也能完成解包 |
-| `postinst` | ① 创建系统账户/组 `netcheck`（`--no-create-home --shell /usr/sbin/nologin`）；② 创建 `data/`（`data/auth` 权限 0700）与 `logs/` 并 `chown netcheck`；③ 处理 TOS 的 `/var/api`（符号链接目标、ACL 或组回退）；④ 解包 `webui.bz2` → `webui/`；⑤ 注册 `/usr/www/netcheck` 符号链接；⑥ 安装三个 systemd 单元 → `daemon-reload` → `enable` → `restart` |
+| `postinst` | ① 创建系统账户/组 `netcheck`（`--no-create-home --shell /usr/sbin/nologin`）；② 创建 `data/`（`data/auth` 权限 0700）与 `logs/` 并 `chown netcheck`；③ 处理 TOS 的 `/var/api`（符号链接目标、ACL 或组回退）；④ 解包 `webui.bz2` → `webui/`；⑤ 注册 `/usr/www/netcheck` 符号链接；⑥ 安装三个 systemd 单元、`/run/netcheck` 属主与窄范围 polkit 策略 → `daemon-reload` → `enable` → `restart` |
 | `prerm` | `systemctl stop` 并 `disable` 三个单元 |
 | `postrm` | 移除 `/usr/www/netcheck`；`purge` 时额外删除 `data/`、`logs/`、`/run/netcheck`、三个单元文件并 `daemon-reload`（普通 `remove` 保留数据，便于升级/重装） |
 
@@ -86,12 +86,12 @@ sha256sum /tmp/netcheck-control/postinst /tmp/netcheck-control/prerm \
 ### 4. 包结构
 
 ```
-netcheck_1.2.63_<arch>.deb
+netcheck_1.2.64_<arch>.deb
 ├── debian-binary
 ├── control.tar.gz   → control, md5sums, preinst, postinst, prerm, postrm
 └── data.tar.gz      → ./usr/local/netcheck/
                         ├── bin/{netcheck,netcheck-helper,netcheck-bpf}
-                        ├── lib/netcheck/**.pyc
+                        ├── lib/netcheck/**.py
                         ├── webui.bz2（含 compliance/*.html）
                         ├── init.d/*.service
                         ├── config.ini, netcheck.lang, version.json
@@ -108,10 +108,10 @@ netcheck_1.2.63_<arch>.deb
 ### 5. 独立复核命令
 
 ```bash
-sha256sum -c netcheck_1.2.63_amd64.deb.sha256
-dpkg-deb -I netcheck_1.2.63_amd64.deb          # control 字段与版本
-dpkg-deb -c netcheck_1.2.63_amd64.deb | head   # 文件清单与权限
-dpkg-deb -e netcheck_1.2.63_amd64.deb /tmp/nc  # 维护脚本
+sha256sum -c netcheck_1.2.64_amd64.deb.sha256
+dpkg-deb -I netcheck_1.2.64_amd64.deb          # control 字段与版本
+dpkg-deb -c netcheck_1.2.64_amd64.deb | head   # 文件清单与权限
+dpkg-deb -e netcheck_1.2.64_amd64.deb /tmp/nc  # 维护脚本
 python3 - <<'PY'                                # 契约哈希比对（安装后）
 import json,hashlib,pathlib
 c=json.load(open('/usr/local/netcheck/contract/expected.json'))
@@ -148,18 +148,19 @@ party: `bin/netcheck`/`bin/netcheck-helper` are the Python entry points,
 
 Build: `./build.sh amd64` and `./build.sh arm64`, with the eight mandatory
 stages listed above (compile checks, WebUI/i18n checks, Go build, CRLF check,
-TOS metadata validation, non-root service check, contract/webui/compliance/SBOM
+TOS metadata validation, non-root/all-services capability check, contract/webui/compliance/SBOM
 generation, packaging validation). Staging is deterministic (`mtime=0`,
 `uid/gid=0`, root names, no `.DS_Store`/`__pycache__`, `-trimpath -s -w
--buildid=`); `lib/` ships as Python 3.10 `.pyc` files and the frontend JS is
+-buildid=`); `lib/` ships as plain Python `.py` files and the frontend JS is
 obfuscated, with tool versions recorded in the SBOM.
 
 The four Debian maintainer scripts are inside the control member and can be
 extracted with `dpkg-deb -e`; their SHA-256 and sizes are recorded in
 `compliance/MANIFEST.json`. `preinst` is a no-op; `postinst` creates the
 non-root `netcheck` account, prepares data/log directories and the TOS
-`/var/api` ACL, unpacks `webui.bz2`, links `/usr/www/netcheck` and registers the
-three systemd units; `prerm` stops and disables them; `postrm` removes
+`/var/api` ACL, unpacks `webui.bz2`, links `/usr/www/netcheck`, registers the
+three systemd units, normalises `/run/netcheck` and installs the narrow polkit
+policy used by the non-root helper; `prerm` stops and disables them; `postrm` removes
 `/usr/www/netcheck` and, on `purge`, all application data, logs, runtime
 sockets and unit files. No maintainer script downloads anything or touches
 unrelated paths. Verification commands and the CycloneDX-style `SBOM.json` /

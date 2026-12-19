@@ -159,8 +159,8 @@ def test() -> None:
         assert manifest["maintainer_scripts"][script]["sha256"] == hashlib.sha256(
             control[script][0]).hexdigest(), f"MANIFEST hash mismatch: {script}"
     assert manifest["maintainer_scripts"]["postinst"]["bytes"] == len(control["postinst"][0])
-    assert manifest["service_units"]["netcheck-helper.service"]["user"] == "0"
-    assert manifest["service_units"]["netcheck-bpf.service"]["user"] == "0"
+    assert manifest["service_units"]["netcheck-helper.service"]["user"] == "netcheck"
+    assert manifest["service_units"]["netcheck-bpf.service"]["user"] == "netcheck"
     assert manifest["service_units"]["netcheck.service"]["user"] == "netcheck"
     contract = json.loads(data["usr/local/netcheck/contract/expected.json"][0])
     assert manifest["contract"] == contract
@@ -177,16 +177,24 @@ def test() -> None:
     assert any(component["name"] == "github.com/cilium/ebpf"
                for component in sbom["components"])
 
-    # ---- least privilege (review item V1/S1) ----
+    # ---- least privilege (review item V1/S1): every service is non-root ----
     helper_unit = data["usr/local/netcheck/init.d/netcheck-helper.service"][0].decode()
+    assert "User=netcheck" in helper_unit and "Group=netcheck" in helper_unit
+    assert "AmbientCapabilities=CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN" in helper_unit
     assert "CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN" in helper_unit
     assert "NoNewPrivileges=true" in helper_unit
     assert "RestrictAddressFamilies=" in helper_unit
     assert "CAP_SYS_ADMIN" not in helper_unit.split("CapabilityBoundingSet=")[1].split("\n")[0]
+    assert "CAP_SYS_ADMIN" not in helper_unit.split("AmbientCapabilities=")[1].split("\n")[0]
     bpf_unit = data["usr/local/netcheck/init.d/netcheck-bpf.service"][0].decode()
-    assert "CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_BPF CAP_PERFMON" in bpf_unit
+    assert "User=netcheck" in bpf_unit and "Group=netcheck" in bpf_unit
+    assert "AmbientCapabilities=CAP_BPF CAP_PERFMON CAP_NET_RAW" in bpf_unit
+    assert "CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_NET_RAW" in bpf_unit
+    assert "CAP_NET_ADMIN" not in bpf_unit.split("CapabilityBoundingSet=")[1].split("\n")[0]
     assert "LimitMEMLOCK=infinity" in bpf_unit and "NoNewPrivileges=true" in bpf_unit
     assert "NoNewPrivileges=true" in service and "RestrictAddressFamilies=" in service
+    for unit in (service, helper_unit, bpf_unit):
+        assert "\nUser=0\n" not in unit and "\nUser=root\n" not in unit
 
     assert not any(name.endswith("/.DS_Store") for name in data)
     assert not any("/data/" in name for name in data)

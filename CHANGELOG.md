@@ -1,5 +1,58 @@
 # Changelog
 
+## 1.2.64 — 2026-12-19
+
+Review remediation for the 1.2.63 x86_64 V1 finding (**Application runs as
+root**). No root-privilege exemption is requested; all services are non-root.
+
+- **V1 — all services non-root:** `netcheck-helper.service` and
+  `netcheck-bpf.service` changed from `User=0` to `User=netcheck` /
+  `Group=netcheck`. Neither unit is root, contains no setuid/setgid file and
+  does not use `CAP_SYS_ADMIN`. `netcheck.service` stays on the dedicated
+  `netcheck` account.
+- **Helper least privilege:** `AmbientCapabilities` and
+  `CapabilityBoundingSet` are `CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN`.
+  `CAP_CHOWN` keeps `/run/netcheck` and `/etc/systemd/network/*.network`
+  root-owned (the backend shares the uid, so network configs must not become
+  netcheck-writable); `CAP_DAC_OVERRIDE` is required to write the root-owned
+  network directory; `CAP_NET_ADMIN` covers `ip link` and IPv6 sysctl. The
+  helper now restores root ownership after each atomic write. No
+  `CAP_SYS_ADMIN`, `CAP_SYS_MODULE`, `CAP_SYS_PTRACE`, `CAP_KILL`, `CAP_SETUID`
+  or `CAP_SETGID`.
+- **Collector least privilege:** `netcheck-bpf.service` uses
+  `AmbientCapabilities=CAP_BPF CAP_PERFMON CAP_NET_RAW`. `CAP_NET_ADMIN` was
+  dropped: verified with the Go 1.27.5 binary as uid 1000 on kernel 6.12.96
+  that the collector loads and attaches without it; removing `CAP_BPF`/
+  `CAP_PERFMON` breaks program load and removing `CAP_NET_RAW` breaks
+  AF_PACKET creation.
+- **Narrow polkit authorisation:** ambient capabilities alone are not accepted
+  by systemd-networkd/resolved on the TOS 7 class systemd 249 / polkit 0.105
+  (local evidence in `compliance/privileged-channel.md`). postinst installs a
+  policy allowing only `org.freedesktop.network1.reload`,
+  `org.freedesktop.network1.reconfigure`,
+  `org.freedesktop.resolve1.set-dns-servers` and
+  `org.freedesktop.resolve1.revert` for the `netcheck` account. Both the
+  `.pkla` (polkit 0.105) and `.rules` (newer polkit) forms are installed and
+  removed by postrm. systemd unit management is **not** granted.
+- **NTP repair now guide-only:** because restarting a systemd unit needs
+  `CAP_SYS_ADMIN` or a polkit `manage-units` grant, the helper's `svc-restart`
+  action was removed; the `system-time` and `ntp-server` checks now return the
+  paste-ready command `sudo systemctl restart ntp.service`. The other eight
+  whitelist actions remain.
+- **Runtime directory:** `/run/netcheck` is now `netcheck:netcheck 0700`
+  (upgraded from the 1.2.63 root-owned layout by postinst and the helper unit);
+  no root ownership is needed by the collector or backend.
+- **Validation:** non-root/ambient-capability tests (uid 1000 file writes,
+  eBPF minimal sets, systemd D-Bus denied without polkit and allowed with the
+  narrow `.pkla`), `systemd-analyze verify` on all three units, `build.sh` for
+  both architectures, `grep` for `User=0`/`User=root` in the package, and
+  official `TOSAppSelfTestingTool -c` on both packages. The TOS 7 device itself
+  was not available; the exact verification commands and limits are documented
+  in `compliance/privileged-channel.md` and the README privilege-model section.
+- **Build/metadata:** version 1.2.64 in `config.ini`, `version.json`,
+  `DEBIAN/control`, backend version strings and Web UI cache keys; release
+  notes in `netcheck.lang` updated for all bundled languages.
+
 ## 1.2.63 — 2026-12-18
 
 Review remediation for the 1.2.62 on-hold review (aarch64: C10, C2, C3, C5,

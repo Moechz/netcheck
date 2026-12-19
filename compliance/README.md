@@ -9,14 +9,14 @@
 | 应用界面 | 应用内嵌页面 `/netcheck/compliance/index.html`（由本目录 Markdown 生成，随包分发） |
 | 公开可访问 URL | https://moechz.github.io/netcheck/ |
 
-应用：NetCheck（应用 ID `netcheck`）· 开发者/发布者：Moechz · 版本：1.2.63
+应用：NetCheck（应用 ID `netcheck`）· 开发者/发布者：Moechz · 版本：1.2.64
 联系渠道 / Contact：https://github.com/Moechz/netcheck/issues
 
 ## 材料清单与审核项对应关系
 
 | 审核项 | 要求 | 提供的材料 |
 |---|---|---|
-| V1 / S1 | root 辅助服务 R1 特批/授权文件，或最小化权限实现 | [`privileged-channel.md`](privileged-channel.md)（授权依据、能力最小化清单、白名单、审计、降级与关闭方法、平台核验命令） |
+| V1 / S1 | 非 root 运行 + 最小权限实现 | [`privileged-channel.md`](privileged-channel.md)（三个服务均为非 root、ambient capabilities 最小集、窄范围 polkit 授权、白名单、审计、降级与关闭方法、本地验证与平台核验命令） |
 | C2 | 知识产权 / 开源许可证与依赖许可声明 | [`licenses.md`](licenses.md)、`LICENSE`、`NOTICE`、`licenses/`（各许可证全文） |
 | C3 | 隐私政策（保存期限、用户权利、安全措施、第三方共享、删除途径） | [`privacy-policy.md`](privacy-policy.md) |
 | C4 | 第三方服务/API 说明（数据去向、传输地域、共享情况） | [`third-party-services.md`](third-party-services.md) |

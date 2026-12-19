@@ -1,30 +1,24 @@
 [Unit]
-Description=NetCheck Go eBPF traffic collector (least-privilege read-only counters)
+Description=NetCheck Go eBPF traffic collector (non-root, least-privilege read-only counters)
 After=network.target netcheck-helper.service
 
 [Service]
 Type=simple
-# Numeric uid 0 - TOS remaps the NAME "root" to a decoy uid 9999 with no
-# capabilities on some installs; resolving by name would make CAP_BPF/
-# CAP_PERFMON ineffective and the collector could not load its filter.
-User=0
-# Group by NAME (netcheck): TOS remaps only the user NAME "root" (to a decoy
-# uid 9999); group names resolve normally, so this stays correct on every
-# machine regardless of which gid the system assigned to the netcheck group
-# (996 on one install, 999 on another - hardcoded gids failed with
-# status=216/GROUP on real hardware). The socket created by the collector
-# inherits this group (setgid on the directory is not an option:
-# RestrictSUIDSGID= denies chmod that sets sgid; the binary chmods 0660).
+# All NetCheck services share the dedicated non-root account created by
+# postinst. No service runs as root (review item V1).
+User=netcheck
 Group=netcheck
 # --- Least privilege (read-only counters; see compliance/privileged-channel.md)
-#   CAP_NET_RAW      create the AF_PACKET sockets used to count interface bytes
-#   CAP_BPF          load the eBPF socket filter and create its kernel map (>=5.8)
-#   CAP_PERFMON      perf-event style access required by the BPF loader
-#   CAP_NET_ADMIN    SO_ATTACH_BPF to attach the filter
-# This service writes no system configuration and reads no packet payloads
-# (the filter returns 0, discarding the copy). Main backend falls back to
-# /proc/net/dev automatically when this unit is unavailable.
-CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_BPF CAP_PERFMON
+#   CAP_BPF      load the socket-filter eBPF program and create the traffic map
+#   CAP_PERFMON  required by the BPF verifier/loader for program load (>=5.8)
+#   CAP_NET_RAW  create the AF_PACKET sockets used to count interface bytes
+# CAP_NET_ADMIN is intentionally NOT granted: the socket filter is attached to
+# sockets owned by this process and the collector never changes network state.
+# Verified on kernel 6.12.96 as a non-root user: the same binary works without
+# CAP_NET_ADMIN; removing CAP_BPF/CAP_PERFMON makes program/map load fail and
+# removing CAP_NET_RAW makes AF_PACKET creation fail.
+AmbientCapabilities=CAP_BPF CAP_PERFMON CAP_NET_RAW
+CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_NET_RAW
 NoNewPrivileges=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET
 RestrictSUIDSGID=true
@@ -34,11 +28,9 @@ LimitMEMLOCK=infinity
 # NOTE: ProtectSystem/PrivateTmp/ProtectHome are intentionally NOT set - they
 # require mount namespaces and fail with 226/NAMESPACE on TOS 7.0.1140
 # (kernel 6.12.63, real-device verified 2026-08-26 for the helper unit).
-# Directory ownership/permissions are normalized by netcheck-helper.service
-# (this unit has no CAP_CHOWN - chown here would fail EPERM). As directory
-# owner (uid 0) the collector can remove stale and create its socket, and
-# with Group=netcheck the socket inherits the netcheck group (binary sets
-# 0660), so the main service (uid netcheck) can connect.
+# The socket directory is netcheck-owned 0700 (helper ExecStartPre creates it;
+# the collector also creates it if it starts first). Main backend falls back to
+# /proc/net/dev automatically when this unit is unavailable.
 ExecStartPre=/bin/mkdir -p /run/netcheck
 WorkingDirectory=/usr/local/netcheck
 ExecStart=/usr/local/netcheck/bin/netcheck-bpf

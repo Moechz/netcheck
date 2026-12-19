@@ -24,7 +24,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from ..fix.actions import ParamError, build_argv, validate
 
 DEFAULT_BINS = {"ip": "/usr/sbin/ip", "networkctl": "/usr/bin/networkctl",
-                "systemctl": "/usr/bin/systemctl", "resolvectl": "/usr/bin/resolvectl",
+                "resolvectl": "/usr/bin/resolvectl",
                 "sysctl": "/usr/sbin/sysctl"}
 
 NETWORK_DIR = "/etc/systemd/network"
@@ -110,7 +110,23 @@ class HelperServer:
             json.dump(meta, f, indent=2)
         return bdir
 
+    @staticmethod
+    def _has_capability(bit: int) -> bool:
+        """True when this process currently holds the capability in CapEff."""
+        try:
+            with open("/proc/self/status", encoding="ascii") as stream:
+                for line in stream:
+                    if line.startswith("CapEff:"):
+                        return bool(int(line.split()[1], 16) & (1 << bit))
+        except (OSError, ValueError):
+            return False
+        return False
+
     def _atomic_write(self, path: str, content: str) -> None:
+        try:
+            original = os.stat(path)
+        except FileNotFoundError:
+            original = None
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = os.path.join(os.path.dirname(path),
                            f".{os.path.basename(path)}.tmp-{secrets.token_hex(4)}")
@@ -122,6 +138,25 @@ class HelperServer:
                 os.fsync(f.fileno())
             os.replace(tmp, path)
             os.chmod(path, 0o644)
+            # /etc/systemd/network configs must stay root-owned. The backend
+            # runs as the same netcheck uid and must not be able to edit them
+            # directly without going through this helper (CAP_DAC_OVERRIDE /
+            # CAP_CHOWN are only in the helper's bounding set). Keep the old
+            # owner when a file existed, and use root:root for newly created
+            # files. Without CAP_CHOWN (local test harness) leave the current
+            # owner instead of failing the write.
+            if original is not None:
+                owner = (original.st_uid, original.st_gid)
+            elif self._has_capability(0):  # CAP_CHOWN
+                owner = (0, 0)
+            else:
+                owner = None
+            if owner is not None and owner != (os.geteuid(), os.getegid()):
+                try:
+                    os.chown(path, owner[0], owner[1])
+                except OSError as exc:
+                    self.audit("WARN", reason="chown_failed", path=path,
+                               detail=str(exc))
         finally:
             if os.path.exists(tmp):
                 os.unlink(tmp)
@@ -376,14 +411,15 @@ class HelperServer:
             f.write(self.token)
         if self.netcheck_uid >= 0:
             os.chown(token_path, self.netcheck_uid, self.netcheck_gid)
-            # Runtime dir layout is root:netcheck 0770 (no setgid - the units
-            # run with RestrictSUIDSGID=true, which rejects chmod that sets
-            # the sgid bit): the bpf collector needs a root-owned dir to
-            # create its socket in, and the netcheck group keeps the dir
-            # reachable for the main service. Refresh only the group here and
-            # keep root ownership - chowning to netcheck would break bpf on its
-            # next restart (see init.d/netcheck-helper.service ExecStartPre).
-            os.chown(self.sock_dir, 0, self.netcheck_gid)
+            # All three services run as netcheck, so the runtime directory is
+            # netcheck:netcheck 0700. A previous 1.2.63 installation left it
+            # root:netcheck; chown repairs that during upgrade (CAP_CHOWN is
+            # in the helper's bounding set). No setgid bit: RestrictSUIDSGID
+            # rejects chmod calls that set suid/sgid.
+            os.chown(self.sock_dir, self.netcheck_uid, self.netcheck_gid)
+            # Defence in depth for the runtime directory (the unit's
+            # ExecStartPre normally does this before the helper starts).
+            os.chmod(self.sock_dir, 0o700)
         if os.path.exists(sock_path):
             os.unlink(sock_path)
         srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

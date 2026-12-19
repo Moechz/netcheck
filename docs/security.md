@@ -1,5 +1,23 @@
 # Security and CVE remediation note (S10 / T1)
 
+## 1.2.64 — V1 root removal (2026-12-19)
+
+The 1.2.63 x86_64 review blocked listing on **V1: Application runs as root**.
+1.2.64 removes root from every service: the helper and the eBPF collector now
+run as the dedicated `netcheck` account with systemd `AmbientCapabilities`
+(helper: `CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_ADMIN`; collector:
+`CAP_BPF CAP_PERFMON CAP_NET_RAW`). There is no `CAP_SYS_ADMIN`, no
+setuid/setgid file and no root exemption request. The D-Bus side of
+systemd-networkd/resolved is authorized by a narrow polkit policy that covers
+only networkd reload/reconfigure and resolved DNS set/revert; systemd unit
+management is not granted, so NTP restart is guide-only. Local tests (uid 1000
+with ambient capabilities, minimal eBPF sets, polkit before/after) and the
+verification commands are recorded in
+[`privileged-channel.md`](privileged-channel.html) and
+`compliance/privileged-channel.md`. The TOS 7 device was not available for
+this reconstruction; arm64 received package/architecture and official `-c`
+checks only.
+
 ## Finding
 
 The 1.2.62 aarch64 review recorded **S10 / T1: "High or critical severity CVE
@@ -79,7 +97,7 @@ versions.
   <https://moechz.github.io/netcheck/privacy.html>; the `help` URL now opens
   <https://moechz.github.io/netcheck/>, which includes usage, privacy and a
   "Report an issue" entry to GitHub Issues.
-- **V1** — the privileged helper and eBPF collector still run with the minimal
-  capability sets documented in `compliance/privileged-channel.md`; the main
-  backend runs as the non-root `netcheck` user. A root-privilege exemption for
-  the helper remains separate from the documentation remediation above.
+- **V1** — resolved in 1.2.64: the helper and eBPF collector now run
+  non-root with ambient capabilities, and no root-privilege exemption is
+  requested. See the 1.2.64 section above and
+  `compliance/privileged-channel.md`.

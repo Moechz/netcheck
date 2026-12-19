@@ -73,4 +73,7 @@ include passwords, tokens or personal file contents in an issue.
 
 The eBPF collector ships rebuilt with Go 1.27.5, and the packaged Go modules
 (`github.com/cilium/ebpf` v0.22.0 and `golang.org/x/sys` v0.48.0) are checked
-against OSV. See the [security and CVE remediation note](security.html).
+against OSV. All three systemd services run as the non-root `netcheck` account
+with minimal ambient capabilities; see the [privilege model and verification
+note](privileged-channel.html) and the [security and CVE remediation
+note](security.html).

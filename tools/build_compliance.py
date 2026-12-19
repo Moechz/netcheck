@@ -26,8 +26,8 @@ OUTPUT_DIR = ROOT / "webui" / "compliance"
 # Document order on the landing page: (markdown file, title, one-line purpose)
 DOCUMENTS: List[Tuple[str, str, str]] = [
     ("README.md", "材料索引 / Dossier Index", "审核项与材料对照表 / Review-item mapping"),
-    ("privileged-channel.md", "特权通道授权与最小权限 / Privileged Channel",
-     "V1·S1：root 辅助服务的授权依据、能力清单与关闭方法"),
+    ("privileged-channel.md", "非 root 权限模型与最小权限 / Privilege Model",
+     "V1·S1：非 root 运行、能力清单、窄范围授权与验证方法"),
     ("privacy-policy.md", "隐私政策 / Privacy Policy",
      "C3：处理的数据、保存期限、安全措施、第三方共享、删除途径"),
     ("third-party-services.md", "第三方服务与数据去向 / Third-Party Services",

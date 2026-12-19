@@ -141,7 +141,7 @@ def build(version: str) -> Path:
         "| `MANIFEST.<arch>.json` | package SHA-256 + every packaged file hash + contract |",
         "| `maintainer-scripts/` | preinst / postinst / prerm / postrm as shipped |",
         "| `contract/expected.json` | platform integrity manifest (binary + webui hashes) |",
-        "| `compliance/` | privacy policy, third-party services, data rights, licenses, privileged channel, supply chain, SBOM |",
+        "| `compliance/` | privacy policy, third-party services, data rights, licenses, non-root privilege model, supply chain, SBOM |",
         "| `SHA256SUMS` | checksums of every file in this bundle |",
         "",
         "## Verify",
