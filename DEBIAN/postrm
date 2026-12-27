@@ -1,34 +1,62 @@
 #!/bin/bash
-# `remove` deliberately keeps application data so reinstall is lossless.
-# `purge` deletes all application data, logs and runtime state so that the
-# "delete all configuration" uninstall option leaves nothing behind
-# (documented in compliance/data-rights.md, review item C5).
+# Uninstall cleanup (review items F4/F11).
+#
+# App Center uninstall and `dpkg -r` must leave no application files, data,
+# configuration or account behind. Upgrades (postrm called with "upgrade") do
+# not run this cleanup, so data survives version upgrades.
 set -e
+
+APPID="netcheck"
 APP_DIR="/usr/local/netcheck"
 
 case "$1" in
     remove|purge)
+        # Web UI link, runtime sockets and the package-managed polkit policy.
         rm -f /usr/www/netcheck
-        rm -f /run/netcheck/token /run/netcheck/helper.sock /run/netcheck/bpf-traffic.sock
-        rmdir /run/netcheck 2>/dev/null || rm -rf /run/netcheck
-        # Remove the narrow polkit policy installed for the non-root helper.
+        rm -rf /run/netcheck
         rm -f /etc/polkit-1/localauthority/50-local.d/60-netcheck.pkla
         rm -f /etc/polkit-1/rules.d/60-netcheck.rules
+
+        # Units installed by postinst are not in the package payload; remove
+        # them, their generated drop-ins and the enable symlinks explicitly.
+        rm -f /etc/systemd/system/netcheck.service \
+              /etc/systemd/system/netcheck-helper.service \
+              /etc/systemd/system/netcheck-bpf.service
+        rm -rf /etc/systemd/system/netcheck.service.d \
+               /etc/systemd/system/netcheck-helper.service.d \
+               /etc/systemd/system/netcheck-bpf.service.d
+        rm -f /etc/systemd/system/multi-user.target.wants/netcheck.service \
+              /etc/systemd/system/multi-user.target.wants/netcheck-helper.service \
+              /etc/systemd/system/multi-user.target.wants/netcheck-bpf.service
+
+        # Backups created by postinst's legacy drop-in migration.
+        rm -rf /var/backups/netcheck
+
+        # Data, logs, extracted Web UI and the whole application directory.
+        # The explicit rm lines are kept separate for audit/test clarity.
+        rm -rf "${APP_DIR}/data"
+        rm -rf "${APP_DIR}/logs"
+        rm -rf "${APP_DIR}/webui"
+        rm -rf "${APP_DIR}"
+
+        # Undo the /var/api permission grant made at install time (ACL entry or
+        # the group fallback). Never touch other users' ACLs.
+        if [ -d /var/api ]; then
+            if command -v setfacl >/dev/null 2>&1; then
+                setfacl -x "u:${APPID}" /var/api >/dev/null 2>&1 || true
+            fi
+            if [ "$(stat -c %G /var/api 2>/dev/null || true)" = "${APPID}" ]; then
+                chgrp root /var/api 2>/dev/null || true
+                chmod 0755 /var/api 2>/dev/null || true
+            fi
+        fi
+
+        # The service account and group are package-created; remove them last.
+        userdel "${APPID}" >/dev/null 2>&1 || true
+        groupdel "${APPID}" >/dev/null 2>&1 || true
+
+        systemctl daemon-reload >/dev/null 2>&1 || true
         ;;
 esac
 
-if [ "$1" = "purge" ]; then
-    rm -rf "${APP_DIR}/data"
-    rm -rf "${APP_DIR}/logs"
-    rm -f /etc/systemd/system/netcheck.service
-    rm -f /etc/systemd/system/netcheck-helper.service
-    rm -f /etc/systemd/system/netcheck-bpf.service
-    # Remove only the drop-ins this package generates (auto-generated
-    # exec-compat overrides); other admins' drop-ins are never touched.
-    for svc in netcheck netcheck-helper netcheck-bpf; do
-        rm -f "/etc/systemd/system/${svc}.service.d/80-netcheck-exec-compat.conf"
-        rmdir "/etc/systemd/system/${svc}.service.d" 2>/dev/null || true
-    done
-fi
-systemctl daemon-reload || true
 exit 0

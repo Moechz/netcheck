@@ -94,11 +94,12 @@ def test_documents() -> None:
         "data-rights.md": ["查阅", "更正", "删除", "dpkg --purge", "Access",
                            "Correction", "Deletion"],
         "licenses.md": ["Apache-2.0", "MIT", "BSD-3-Clause", "BSD-2-Clause",
-                        "copyleft", "无 copyleft"],
+                        "copyleft", "无 copyleft", "V6", "SHA-256"],
         "privileged-channel.md": ["R1", "CapabilityBoundingSet", "CAP_NET_ADMIN",
                                   "CAP_CHOWN", "CAP_SYS_ADMIN", "白名单", "Least privilege"],
         "supply-chain.md": ["postinst", "prerm", "postrm", "preinst", "SBOM",
-                            "Moechz/TOS-netcheck-pv"],
+                            "Moechz/TOS-netcheck-pv", "V6", "BUNDLED-BINARY.txt",
+                            "SHA-256"],
     }
     for name, needles in docs.items():
         body = read(name)
@@ -181,7 +182,17 @@ def test_service_units() -> None:
     postrm = (ROOT / "DEBIAN/postrm").read_text(encoding="utf-8")
     check_true("postrm.purge_data", 'rm -rf "${APP_DIR}/data"' in postrm
                and 'rm -rf "${APP_DIR}/logs"' in postrm)
+    check_true("postrm.full_remove", 'rm -rf "${APP_DIR}"' in postrm
+               and 'userdel "${APPID}"' in postrm
+               and 'remove|purge)' in postrm)
     postinst = (ROOT / "DEBIAN/postinst").read_text(encoding="utf-8")
+    preinst = (ROOT / "DEBIAN/preinst").read_text(encoding="utf-8")
+    check_true("account.normal_uid", "useradd --no-create-home" in preinst
+               and "useradd --no-create-home" in postinst
+               and "--system" not in preinst and "--system" not in postinst)
+    check_true("postinst.private_runtime",
+               "chmod -R u=rwX,go=" in postinst
+               and 'chmod 0640 "${APP_DIR}/config.ini"' in postinst)
     check_true("postinst.polkit_pkla",
                "60-netcheck.pkla" in postinst
                and "org.freedesktop.network1.reload" in postinst

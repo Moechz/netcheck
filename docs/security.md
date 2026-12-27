@@ -1,5 +1,37 @@
 # Security and CVE remediation note (S10 / T1)
 
+## 1.2.65 — install/uninstall hardening and V1 account UID (2026-12-27)
+
+The 1.2.64 x86_64 on-hold listed F2 (installation/service start), F4/F11
+(uninstall cleanup), F7/F9 (web/recovery), S11 (file permissions) and V6
+(bundled executable); aarch64 listed V1 again. The fixes are packaging-layer
+only:
+
+- **V1 account:** preinst/postinst now create a normal account (no system
+  account flag), so new installs get UID >= 1000. Existing accounts, including
+  the legacy system UID from 1.2.64, are left unchanged for upgrade
+  compatibility; `User=netcheck`/`Group=netcheck` are the first directives
+  under `[Service]` in all three units.
+- **F2:** package directories are normalised to 0755 (the 1.2.64 package
+  inherited the build-host 0027 umask and shipped 0750 root:root directories,
+  which a non-root service cannot traverse). postinst repairs an upgrade in
+  place; `build.sh` asserts the invariant.
+- **S11:** data/log directories are 0700 and files 0600 (postinst repairs old
+  layouts), configuration is 0640 root:netcheck, all units use `UMask=0077`,
+  and the `/var/api` group fallback is 0770 instead of world-readable.
+- **F4/F11:** postrm now removes, on both remove and purge: app data, logs,
+  extracted web UI, the whole `/usr/local/netcheck` tree, units, generated
+  drop-ins, enable links, polkit policy, `/var/backups/netcheck`, the
+  `/var/api` grant and the package-created account/group. Upgrades are
+  untouched.
+- **F7/F9:** the backend resolves a dangling `/var/api` symlink target before
+  binding its socket, and the main unit performs the same check in
+  ExecStartPre as the service user. No root execution was added.
+- **V6:** `compliance/BUNDLED-BINARY.txt` (generated per package) and the SBOM
+  `netcheck-bpf` component declare the single bundled ELF's origin, purpose,
+  reason for bundling and SHA-256; `NOTICE`, `licenses.md` and
+  `supply-chain.md` carry the same declaration.
+
 ## 1.2.64 — V1 root removal (2026-12-19)
 
 The 1.2.63 x86_64 review blocked listing on **V1: Application runs as root**.

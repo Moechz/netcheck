@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.2.65 — 2026-12-27
+
+Review remediation for the 1.2.64 on-hold: aarch64 C10/C2/C3/C5/C7/C8 + V1,
+x86_64 F11/F2/F4/F7/F9/S11/V6. Packaging-layer fixes only; no root-privilege
+exemption is requested.
+
+- **V1 (aarch64) — normal UID account:** `preinst` and `postinst` no longer
+  request a system account, so a fresh install creates `netcheck` with UID
+  >= 1000 (the 1.2.64 build used the system-account flag, which the static
+  check treats as root). Existing accounts, including a legacy system UID, are
+  left unchanged for upgrade compatibility. `User=netcheck` / `Group=netcheck`
+  are now the first directives under `[Service]` in all three units so the
+  static check cannot miss them.
+- **F2 — service could not start:** package directories inherited the build
+  host's 0027 umask and shipped as 0750 root:root. A `User=netcheck` service
+  could not traverse `/usr/local/netcheck` to execute its own binary. The
+  builder now forces every package directory to 0755 and the package validator
+  rejects any other directory mode; `postinst` repairs an upgrade in place.
+- **F4 / F11 — uninstall left files and data behind:** `postrm` now removes,
+  on both `remove` and `purge`, all application data, logs, the extracted Web
+  UI, the entire `/usr/local/netcheck` tree, units, generated drop-ins, enable
+  links, the polkit policy, `/var/backups/netcheck`, the `/var/api` grant and
+  the package-created account/group. The `upgrade` postrm path still keeps
+  data. `compliance/data-rights.md` and the README document the new behavior.
+- **F7 / F9 — Web UI and reboot recovery:** the backend's socket-directory
+  helper resolves a dangling `/var/api` symlink (TOS may point it at a tmpfs
+  target that is empty after reboot), and `netcheck.service` performs the same
+  check in `ExecStartPre` as the service user. No root execution was added.
+- **S11 — file permissions:** `data/` and `logs/` are created 0700 with files
+  0600 (postinst also repairs older layouts), `config.ini` is 0640
+  root:netcheck, all three units use `UMask=0077`, and the `/var/api` group
+  fallback is 0770 instead of world-readable.
+- **V6 — bundled executable declaration:** `bin/netcheck-bpf` is the only
+  compiled ELF. A per-package `compliance/BUNDLED-BINARY.txt` is generated with
+  its origin, purpose, build command, reason for bundling and SHA-256; the SBOM
+  now carries a `netcheck-bpf` component with a SHA-256 hash and properties, and
+  `NOTICE`, `NOTICE.md`, `licenses.md` and `supply-chain.md` state the same.
+  Source remains public in `bpfcollector/`.
+- **Validation:** `build.sh` for both architectures (including the new
+  directory-mode, normal-account and unit-order assertions) and the official
+  `TOSAppSelfTestingTool -c` on both packages. TOS 7 hardware was not available;
+  the ARM package received package/architecture and official `-c` checks only.
+- **Build/metadata:** version 1.2.65 in `config.ini`, `version.json`,
+  `DEBIAN/control`, backend version strings and Web UI cache keys; release
+  notes in `netcheck.lang` updated for all bundled languages.
+
 ## 1.2.64 — 2026-12-19
 
 Review remediation for the 1.2.63 x86_64 V1 finding (**Application runs as

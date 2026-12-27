@@ -1,0 +1,199 @@
+{
+  "app": "netcheck",
+  "version": "1.2.65",
+  "platform": "x86_64",
+  "deb_architecture": "amd64",
+  "install_root": "/usr/local/netcheck",
+  "compliance_dir": "/usr/local/netcheck/compliance",
+  "public_docs": "https://moechz.github.io/netcheck/",
+  "contact": "https://github.com/Moechz/netcheck/issues",
+  "generated_by": "tools/build_deb.py",
+  "note": "Hashes are computed after bytecode compilation, before tar creation; verify with sha256sum against the installed files. The package-level SHA-256 is published in the release bundle and in the .deb.sha256 file.",
+  "dossier_docs": {
+    "README.md": {
+      "sha256": "3db524200fb0aaf323ed7b801c62f24c649700c15075c51613939729e2a05222",
+      "bytes": 3305
+    },
+    "privacy-policy.md": {
+      "sha256": "783688dca460378eca55ced523d7d70eb135f6f6396831af7f7cd8e1958dde2f",
+      "bytes": 13090
+    },
+    "third-party-services.md": {
+      "sha256": "5acee2c72fe0c95983703759526191165c87feb4510a42b220e7da430b77e317",
+      "bytes": 8711
+    },
+    "data-rights.md": {
+      "sha256": "b8b3a6d05bad5b3e24693c9a01f90ffc8b3c7381d8a8467d2564e9f31654a90b",
+      "bytes": 6886
+    },
+    "licenses.md": {
+      "sha256": "9aa3c5c0d40e53462cd598676dec864863943440885250cf7144ff1b3389d763",
+      "bytes": 7313
+    },
+    "privileged-channel.md": {
+      "sha256": "e77cbc6856eef0e89939ced7f92bc46030a959f493d6ee7f4b981c6f5443d367",
+      "bytes": 25262
+    },
+    "supply-chain.md": {
+      "sha256": "467fd3ffde707985afa893febca5a0dad594920881c92c783e48d983b0c6673e",
+      "bytes": 11736
+    }
+  },
+  "licenses": {
+    "cilium-ebpf-MIT.txt": {
+      "sha256": "0fdf0f61940491a322e3f8b8cef27f7063f57a6ecc888589468e54e71ab3d70f",
+      "bytes": 1142
+    },
+    "cilium-ebpf-examples-headers-BSD-2-Clause.txt": {
+      "sha256": "6313108c23efffa36948f8b2cff1560a5935373b527b0e1a837cc77e6ed1bacd",
+      "bytes": 1641
+    },
+    "golang-x-sys-BSD-3-Clause.txt": {
+      "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067",
+      "bytes": 1479
+    }
+  },
+  "packaged_files": {
+    "compliance/BUNDLED-BINARY.txt": {
+      "sha256": "70c498306275b40f1e6150158d2265ad04e4144cce3d8255a5df5e0ccd1fd8b3",
+      "bytes": 1997
+    },
+    "compliance/LICENSE": {
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357
+    },
+    "compliance/NOTICE": {
+      "sha256": "102e76b00c210bdcbdf6ae834e4b83a03d6700427f59c4b0b58a1f58e4e97599",
+      "bytes": 2594
+    },
+    "compliance/README.md": {
+      "sha256": "3db524200fb0aaf323ed7b801c62f24c649700c15075c51613939729e2a05222",
+      "bytes": 3305
+    },
+    "compliance/SBOM.json": {
+      "sha256": "cd947594cb289a733b4e340e269cad9e9ed3785ec0c889dad5e651b4354d1e5c",
+      "bytes": 5474
+    },
+    "compliance/data-rights.md": {
+      "sha256": "b8b3a6d05bad5b3e24693c9a01f90ffc8b3c7381d8a8467d2564e9f31654a90b",
+      "bytes": 6886
+    },
+    "compliance/licenses/cilium-ebpf-MIT.txt": {
+      "sha256": "0fdf0f61940491a322e3f8b8cef27f7063f57a6ecc888589468e54e71ab3d70f",
+      "bytes": 1142
+    },
+    "compliance/licenses/cilium-ebpf-examples-headers-BSD-2-Clause.txt": {
+      "sha256": "6313108c23efffa36948f8b2cff1560a5935373b527b0e1a837cc77e6ed1bacd",
+      "bytes": 1641
+    },
+    "compliance/licenses/golang-x-sys-BSD-3-Clause.txt": {
+      "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067",
+      "bytes": 1479
+    },
+    "compliance/licenses.md": {
+      "sha256": "9aa3c5c0d40e53462cd598676dec864863943440885250cf7144ff1b3389d763",
+      "bytes": 7313
+    },
+    "compliance/privacy-policy.md": {
+      "sha256": "783688dca460378eca55ced523d7d70eb135f6f6396831af7f7cd8e1958dde2f",
+      "bytes": 13090
+    },
+    "compliance/privileged-channel.md": {
+      "sha256": "e77cbc6856eef0e89939ced7f92bc46030a959f493d6ee7f4b981c6f5443d367",
+      "bytes": 25262
+    },
+    "compliance/supply-chain.md": {
+      "sha256": "467fd3ffde707985afa893febca5a0dad594920881c92c783e48d983b0c6673e",
+      "bytes": 11736
+    },
+    "compliance/third-party-services.md": {
+      "sha256": "5acee2c72fe0c95983703759526191165c87feb4510a42b220e7da430b77e317",
+      "bytes": 8711
+    },
+    "LICENSE": {
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357
+    },
+    "NOTICE": {
+      "sha256": "102e76b00c210bdcbdf6ae834e4b83a03d6700427f59c4b0b58a1f58e4e97599",
+      "bytes": 2594
+    },
+    "config.ini": {
+      "sha256": "6af67f5863db30834d007cbad34a5c7d7f0cbbbd8db2dd0d78d4f9d0f82b3b82",
+      "bytes": 665
+    },
+    "version.json": {
+      "sha256": "b2d4269c99b5bd25579d5e13f827c5cd7e6267d5d78532e401aeeda76063aed3",
+      "bytes": 170
+    },
+    "netcheck.lang": {
+      "sha256": "b6dfe67adf7f2a0a22aae1476965b5710d0f1c9a1767bc7aca2b7b1eadae416e",
+      "bytes": 152279
+    }
+  },
+  "contract": {
+    "backend_binary_sha256": "57baf0c00452eeba81bf03ff98b5993b310c8de6a47b41ea9066024bb5ce3852",
+    "bpf_collector_binary_sha256": "3c70adfe688974e5d05ea18d1694bd4836e1faaaac5f6bca2dc73259805536c5",
+    "helper_binary_sha256": "830654a28e143537e7fed35ed2b7465603bb2c80f9e39a15715d100ebacf19ce",
+    "version": "1.2.65",
+    "webui_bz2_sha256": "5efd8b352f3c06562115c6c99ace8e1df743eb0e6a30cb5e2a9ef630d55aa6b2"
+  },
+  "service_units": {
+    "netcheck.service": {
+      "sha256": "4c5f079acc1e686859c419c95a77d5fad7fe9ef6251c90b9430ae4605fe8db37",
+      "user": "netcheck",
+      "install_path": "/etc/systemd/system/netcheck.service"
+    },
+    "netcheck-helper.service": {
+      "sha256": "bf20da82fad08a94c88ab6f3d1b86bc14bffde664e7408d50d35a4456b80113e",
+      "user": "netcheck",
+      "install_path": "/etc/systemd/system/netcheck-helper.service"
+    },
+    "netcheck-bpf.service": {
+      "sha256": "a524d5760d557f4c460cc985774536bd5e11550e7cd6dddaf499617fb0a114a6",
+      "user": "netcheck",
+      "install_path": "/etc/systemd/system/netcheck-bpf.service"
+    }
+  },
+  "maintainer_scripts": {
+    "preinst": {
+      "sha256": "c67c372033643d7d1e7d70b5c918fbf5dc5ea52072a90858b37d36b65dee8d07",
+      "bytes": 687
+    },
+    "postinst": {
+      "sha256": "840c4be36fce2959cf3fb3287c4f873f9139c0615f754e5b7720b45fd1f26af5",
+      "bytes": 12499
+    },
+    "prerm": {
+      "sha256": "3b9a3aad85998ec12c56d12f2218db015ca070712d211ae7c24e6dd0b7be1c64",
+      "bytes": 223
+    },
+    "postrm": {
+      "sha256": "30967a60c1db66836b72c57ae6ab891fcef6dabaedc40c5d40f9e3fc5b0e2c06",
+      "bytes": 2549
+    }
+  },
+  "review_items": {
+    "V1/S1": "compliance/privileged-channel.md (normal UID >= 1000 account, User= first in every unit)",
+    "C2": "compliance/licenses.md + LICENSE + NOTICE + compliance/licenses/",
+    "C3": "compliance/privacy-policy.md",
+    "C4": "compliance/third-party-services.md",
+    "C5": "compliance/privacy-policy.md + https://moechz.github.io/netcheck/privacy.html + compliance/data-rights.md",
+    "C7": "compliance/data-rights.md + compliance/privacy-policy.md",
+    "C8": "compliance/third-party-services.md",
+    "C10": "README.md + LICENSE + CHANGELOG.md + docs/ + public repository",
+    "F2": "build_deb.py normalises package directories to 0755; postinst repairs upgrades",
+    "F4/F11": "DEBIAN/postrm full cleanup on remove and purge",
+    "F7/F9": "lib/netcheck/app.py ensure_socket_dir + netcheck.service ExecStartPre",
+    "S11": "postinst data/logs 0700/0600 + config 0640 + unit UMask=0077",
+    "S8/S9": "compliance/supply-chain.md + maintainer_scripts",
+    "V6": "compliance/BUNDLED-BINARY.txt + SBOM.json netcheck-bpf component + NOTICE"
+  },
+  "package": {
+    "file": "netcheck_1.2.65_amd64.deb",
+    "sha256": "a20f1de97074903367ab85256ac2557a24efc8cf5a0a64098c12d0fbe3a5bb34",
+    "bytes": 3806116,
+    "architecture": "amd64",
+    "verified_by": "sha256sum -c netcheck_1.2.65_amd64.deb.sha256"
+  }
+}

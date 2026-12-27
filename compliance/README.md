@@ -9,7 +9,7 @@
 | 应用界面 | 应用内嵌页面 `/netcheck/compliance/index.html`（由本目录 Markdown 生成，随包分发） |
 | 公开可访问 URL | https://moechz.github.io/netcheck/ |
 
-应用：NetCheck（应用 ID `netcheck`）· 开发者/发布者：Moechz · 版本：1.2.64
+应用：NetCheck（应用 ID `netcheck`）· 开发者/发布者：Moechz · 版本：1.2.65
 联系渠道 / Contact：https://github.com/Moechz/netcheck/issues
 
 ## 材料清单与审核项对应关系
@@ -23,6 +23,8 @@
 | C5 | 隐私政策可达性（公开渲染页）与用户数据查阅、更正、删除途径 | [`privacy-policy.md`](privacy-policy.md)、[`data-rights.md`](data-rights.md)、<https://moechz.github.io/netcheck/privacy.html> |
 | C10 | 仓库公开、README 与目录结构 | `README.md`、`LICENSE`、`CHANGELOG.md`、`docs/`、`compliance/` |
 | S8 / S9（可选） | .deb、维护脚本、供应链来源说明 | [`supply-chain.md`](supply-chain.md)、`MANIFEST.json`、`SBOM.json` |
+| V6 | 包内 bundled executable 的来源、用途与校验和 | [`supply-chain.md`](supply-chain.md) §1、`BUNDLED-BINARY.txt`（按实际 ELF 生成）、`SBOM.json` 的 `netcheck-bpf` 组件（SHA-256）、`contract/expected.json` |
+| F2 / S11 | 非 root 服务可遍历安装目录；关键文件权限最小化 | `postinst` 目录 0755 修正与 `data`/`logs` 0700/0600、三个 unit 的 `UMask=0077`；核验命令见 `supply-chain.md` |
 
 ## 离线核验
 

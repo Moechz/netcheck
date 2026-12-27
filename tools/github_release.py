@@ -4,7 +4,7 @@
 Usage
 -----
   python3 tools/github_release.py inspect
-  python3 tools/github_release.py publish [--version 1.2.64] [--repo Moechz/netcheck]
+  python3 tools/github_release.py publish [--version 1.2.65] [--repo Moechz/netcheck]
                                           [--prerelease] [--dry-run]
 
 What `publish` does (all through the GitHub REST API, token read from
@@ -127,22 +127,21 @@ shasum -a 256 -c netcheck_{version}_arm64.deb.sha256
 """
 
 SUMMARY_EN = (
-    "V1 remediation for the TOS app-store review: **all three systemd services now run as the "
-    "dedicated non-root `netcheck` account** (no `User=0`, no setuid/setgid, no CAP_SYS_ADMIN). "
-    "`netcheck-helper.service` uses only CAP_CHOWN, CAP_DAC_OVERRIDE and CAP_NET_ADMIN; "
-    "`netcheck-bpf.service` uses only CAP_BPF, CAP_PERFMON and CAP_NET_RAW (CAP_NET_ADMIN is not "
-    "needed). A narrow polkit policy authorises only networkd reload/reconfigure and resolved DNS "
-    "set/revert; systemd unit management is not granted, so the NTP restart is guide-only. The "
-    "compliance dossier (including the privilege-model evidence and verification commands) ships in "
-    "the package and is published in the repository."
+    "Review remediation for 1.2.65: **all three systemd services remain non-root** and now use a "
+    "normal UID >= 1000 account (no system-account flag); package directories are shipped 0755 so "
+    "the non-root service can start (F2), data/logs are 0700/0600 with UMask=0077 (S11), and remove "
+    "or purge deletes all data, logs, units, drop-ins, polkit policy and the package account "
+    "(F4/F11). The backend and main unit recreate a dangling /var/api target on boot (F7/F9). The "
+    "single bundled ELF is declared in compliance/BUNDLED-BINARY.txt, SBOM.json and NOTICE with its "
+    "origin, purpose and SHA-256 (V6)."
 )
 SUMMARY_ZH = (
-    "面向 TOS 应用上架审核的 V1 整改：**三个 systemd 服务全部以专用非 root 账户 netcheck 运行**"
-    "（不使用 User=0，包内无 setuid/setgid，不授予 CAP_SYS_ADMIN）。`netcheck-helper.service` 仅保留 "
-    "CAP_CHOWN / CAP_DAC_OVERRIDE / CAP_NET_ADMIN；`netcheck-bpf.service` 仅保留 CAP_BPF / "
-    "CAP_PERFMON / CAP_NET_RAW（不再需要 CAP_NET_ADMIN）。仅对 networkd reload/reconfigure 与 "
-    "resolved DNS set/revert 安装窄范围 polkit 授权，不授予 systemd unit 管理权限，因此 NTP 重启改为指引模式。"
-    "合规材料（含权限模型证据与验证命令）随包分发并在仓库公开。"
+    "1.2.65 审核整改：**三个 systemd 服务保持非 root**，并改用普通 UID ≥ 1000 账号（不再使用 "
+    "system 账号参数）；包目录统一 0755 以修复非 root 服务无法启动（F2），data/logs 收紧为 "
+    "0700/0600 且 unit 使用 UMask=0077（S11），remove/purge 都会删除数据、日志、单元、drop-in、"
+    "polkit 策略与服务账号（F4/F11）；后端与主 unit 在重启时补建悬空的 /var/api 目标（F7/F9）。"
+    "唯一内置 ELF 的来源、用途与 SHA-256 已在 compliance/BUNDLED-BINARY.txt、SBOM.json 与 NOTICE "
+    "中声明（V6）。"
 )
 
 

@@ -89,6 +89,21 @@ with patch.object(sec.sysprobe, "run") as mock_run:
     tun_down = sec._check_tunnel()
 check("sec.tunnel_disconnected", "disconnected", tun_down["status"])
 
+# F9: a /var/api symlink whose tmpfs target is empty after reboot must be
+# repaired by the backend before binding the socket.
+import tempfile
+from netcheck.app import ensure_socket_dir
+with tempfile.TemporaryDirectory(prefix="nc-sock-") as tmp:
+    from pathlib import Path as _Path
+    root = _Path(tmp)
+    target = root / "tmpfs-api"
+    link = root / "api"
+    link.symlink_to(target)
+    ensure_socket_dir(str(link / "netcheck.sock"))
+    check("sock.dangling_symlink_target_created", True, target.is_dir())
+    ensure_socket_dir(str(root / "plain" / "netcheck.sock"))
+    check("sock.plain_dir_created", True, (root / "plain").is_dir())
+
 print()
 print(f"RESULT: {PASS} passed, {FAIL} failed")
 sys.exit(1 if FAIL else 0)

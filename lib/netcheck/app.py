@@ -120,7 +120,7 @@ def normalize_platform_path(path: str, app_id: str = APP_ID) -> str:
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "NetCheck/1.2.64"
+    server_version = "NetCheck/1.2.65"
     router: Router = None  # type: ignore[assignment]
     logger = None
 
@@ -720,12 +720,29 @@ def build_router(app_root: str, data_dir: str, log_dir: str) -> Router:
     return router
 
 
+def ensure_socket_dir(sock_path: str) -> None:
+    """Create the socket directory as the service user.
+
+    Some TOS builds expose /var/api as a symlink to a tmpfs target that is
+    empty after reboot. os.makedirs() alone rejects a dangling symlink, which
+    used to leave the backend unable to bind after a NAS restart (F9). Resolve
+    and create the symlink target first; no root execution is required.
+    """
+    directory = os.path.dirname(sock_path) or "."
+    if os.path.islink(directory) and not os.path.isdir(directory):
+        try:
+            os.makedirs(os.path.realpath(directory), exist_ok=True)
+        except OSError:
+            pass
+    os.makedirs(directory, exist_ok=True)
+
+
 def run(app_root: str, sock_path: str, data_dir: str, log_dir: str) -> None:
     logger = setup_logging(log_dir)
     router = build_router(app_root, data_dir, log_dir)
     Handler.router = router
     Handler.logger = logger
-    os.makedirs(os.path.dirname(sock_path) or ".", exist_ok=True)
+    ensure_socket_dir(sock_path)
     server = UnixHTTPServer(sock_path, Handler)
     log_event(logger, "server_started", detail={"socket": sock_path, "pid": os.getpid()})
 

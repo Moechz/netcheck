@@ -1,7 +1,7 @@
 # 开源许可证与依赖许可声明
 # Open-Source Licenses and Dependency Notices
 
-- 适用版本：NetCheck 1.2.64（应用 ID `netcheck`）
+- 适用版本：NetCheck 1.2.65（应用 ID `netcheck`）
 - 本文回答审核项 **C3**。许可证全文随包分发于
   `/usr/local/netcheck/compliance/licenses/`，应用本体许可证为
   `/usr/local/netcheck/LICENSE`，版权与第三方声明为
@@ -33,6 +33,15 @@ Apache-2.0 全文见 `LICENSE`（本目录同名文件即包内 `/usr/local/netc
 `bin/netcheck-bpf` 以 `-trimpath -ldflags='-s -w -buildid='` 构建，未修改上游源码，
 未添加任何 copyleft 组件；组合后的二进制仅包含 Apache-2.0 / MIT / BSD-2 / BSD-3
 四种宽松许可证代码。
+
+**V6 内置可执行文件声明**：包内唯一编译 ELF 为 `bin/netcheck-bpf`，它是 NetCheck
+自己的 Go/eBPF 采集器（来源 `bpfcollector/`，公开仓库，Go 1.27.5，模块版本由
+`go.mod`/`go.sum` 锁定），用途是只读流量计数；因 TOS 不提供 Go 工具链、离线设备
+无法安装时现编，故必须内置。逐包 SHA-256 与来源/用途声明见
+`compliance/BUNDLED-BINARY.txt`、`compliance/SBOM.json`（`netcheck-bpf` 组件）与
+`contract/expected.json`。本版（1.2.65）SHA-256：amd64
+`3c70adfe688974e5d05ea18d1694bd4836e1faaaac5f6bca2dc73259805536c5`，arm64
+`f9ec5895679bf3cafd054f718c210aadb72ac8cd7adc9760d3e8681a891af455`。
 
 ### 3. 运行时使用的系统组件（未随包分发、未修改）
 
@@ -81,7 +90,15 @@ Full text shipped as `LICENSE`.
   (BSD-3-Clause), and the cilium/ebpf example headers under
   `bpfcollector/_headers/` (BSD-2-Clause) compiled into the eBPF object.
   Pinned by `bpfcollector/go.mod`/`go.sum`, unmodified, permissively licensed
-  only. Full texts are in `licenses/`.
+  only. Full texts are in `licenses/`. **V6 declaration:** the single compiled
+  ELF is our own `bin/netcheck-bpf` collector (origin `bpfcollector/`, public
+  repo, Go 1.27.5, pinned modules), purpose read-only traffic counters; it is
+  bundled because TOS has no Go toolchain and offline NAS devices cannot build
+  it at install time. The per-package SHA-256 and origin/purpose statement are
+  generated into `compliance/BUNDLED-BINARY.txt` and
+  `compliance/SBOM.json` (`netcheck-bpf` component). This release (1.2.65):
+  amd64 `3c70adfe688974e5d05ea18d1694bd4836e1faaaac5f6bca2dc73259805536c5`,
+  arm64 `f9ec5895679bf3cafd054f718c210aadb72ac8cd7adc9760d3e8681a891af455`.
 - **System components used but not redistributed** — the Python 3.10 standard
   library (PSF-2.0) is the only runtime dependency; systemd/networkctl/
   resolvectl (LGPL-2.1-or-later), iproute2, ping, traceroute, dig, ntpq, the

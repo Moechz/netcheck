@@ -1,7 +1,7 @@
 # 用户数据查阅、更正、删除途径说明
 # User Data Access, Correction and Deletion
 
-- 适用版本：NetCheck 1.2.64（应用 ID `netcheck`）
+- 适用版本：NetCheck 1.2.65（应用 ID `netcheck`）
 - 本文回答审核项 **C5**。所有数据都保存在您自己的 TOS 设备上，
   **查阅、更正、导出、删除均在本地完成，不需要向开发者提交任何申请**。
 
@@ -74,15 +74,13 @@ sudo tar czf /tmp/netcheck-data.tgz -C /usr/local/netcheck data logs
 | 审计与日志 | `sudo rm -f /usr/local/netcheck/logs/*` |
 | 运行时令牌 | `sudo rm -f /run/netcheck/token`（重启后重新生成） |
 | 全部应用数据（保留程序） | `sudo rm -rf /usr/local/netcheck/data /usr/local/netcheck/logs /run/netcheck` |
-| 完整卸载并清除数据 | App Center 卸载时勾选「删除所有配置项」，或 `sudo dpkg --purge netcheck` |
+| 完整卸载并清除数据 | App Center 卸载，或 `sudo dpkg -r netcheck`（普通 remove 已完整清理），或 `sudo dpkg --purge netcheck` |
 
-`dpkg --purge netcheck` 会删除 `data/`（账户、历史、快照、备份、设置）、
-`logs/`、`/usr/www/netcheck`、systemd 单元与运行时套接字；`netcheck` 系统账户由
-平台策略保留（TOS 应用账户为平台级对象）。彻底移除系统账户：
-
-```bash
-sudo userdel netcheck 2>/dev/null || true
-```
+`dpkg -r netcheck` 与 `dpkg --purge netcheck` 都会删除 `data/`（账户、历史、快照、
+备份、设置）、`logs/`、`/usr/www/netcheck`、`/usr/local/netcheck` 整个应用目录、
+`/run/netcheck`、systemd 单元及其 drop-in、polkit 策略、`/var/backups/netcheck`，
+并移除本包创建的 `netcheck` 账户和组（评审 F4/F11）。升级（`prerm`/`postrm`
+的 `upgrade` 路径）不会删除数据。
 
 > 网络配置本身（`/etc/systemd/network/*.network`）属于 TOS 系统配置而非应用数据；
 > 如需还原，请使用「快照 → 恢复」或 TOS 控制面板，应用不会自行删除系统文件。
@@ -121,10 +119,11 @@ the developer is needed.**
 - **Deletion** — per-record delete or "Clear All" in History
   (`POST /api/history/clear`), snapshot delete, `rm -rf data/backups/*`,
   `rm -f logs/*`, `rm -f /run/netcheck/token`, full
-  `rm -rf data logs /run/netcheck`, or uninstall with "delete all
-  configuration" / `dpkg --purge netcheck` (removes `data/`, `logs/`,
-  `/usr/www/netcheck`, systemd units and runtime sockets; the platform-level
-  `netcheck` system account can be removed with `sudo userdel netcheck`).
+  `rm -rf data logs /run/netcheck`, or uninstall from App Center /
+  `dpkg -r netcheck` / `dpkg --purge netcheck` (all of these remove `data/`,
+  `logs/`, `/usr/www/netcheck`, `/usr/local/netcheck`, the systemd units and
+  drop-ins, the polkit policy, `/var/backups/netcheck`, runtime sockets and the
+  package-created `netcheck` account and group). Upgrades do not delete data.
   Network configuration files under `/etc/systemd/network/` are TOS system
   configuration, not application data — restore them with Snapshot → Restore
   instead of deleting them.

@@ -31,6 +31,7 @@ def test() -> None:
 
     control = {}
     data = {}
+    dirs = {}
     for archive_name, target in (
         ("control.tar.gz", control),
         ("data.tar.gz", data),
@@ -48,6 +49,10 @@ def test() -> None:
                     for name in names
                 )
             for member in bundle.getmembers():
+                if member.isdir() and archive_name == "data.tar.gz":
+                    name = member.name[2:] if member.name.startswith("./") else member.name
+                    dirs[name.rstrip("/") or "."] = member.mode
+                    continue
                 if not member.isfile():
                     continue
                 name = member.name[2:] if member.name.startswith("./") else member.name
@@ -69,7 +74,7 @@ def test() -> None:
         assert raw_names[0] == b"./"
         assert all(name.startswith(b"./") for name in raw_names)
 
-    assert {"control", "md5sums", "postinst", "prerm", "postrm"} <= set(control)
+    assert {"control", "md5sums", "preinst", "postinst", "prerm", "postrm"} <= set(control)
     config = json.loads(data["usr/local/netcheck/config.ini"][0])
     language = builder.parse_lang(
         data["usr/local/netcheck/netcheck.lang"][0].decode("utf-8")
@@ -104,6 +109,7 @@ def test() -> None:
         "usr/local/netcheck/bin/netcheck": 0o755,
         "usr/local/netcheck/bin/netcheck-helper": 0o755,
         "usr/local/netcheck/images/icons/netcheck.svg": 0o644,
+        "usr/local/netcheck/config.ini": 0o640,
         "usr/local/netcheck/init.d/netcheck.service": 0o644,
         "usr/local/netcheck/init.d/netcheck-bpf.service": 0o644,
         "usr/local/netcheck/webui.bz2": 0o644,
@@ -111,8 +117,15 @@ def test() -> None:
     for name, mode in required.items():
         assert data[name][1] == mode
 
-    for script in ("postinst", "prerm", "postrm"):
+    for script in ("preinst", "postinst", "prerm", "postrm"):
         assert control[script][1] == 0o755
+
+    # F2: the 1.2.64 package inherited the build-host umask and shipped 0750
+    # directories, so the non-root service could not traverse its own tree.
+    bad_dirs = {name: mode for name, mode in dirs.items() if mode != 0o755}
+    assert not bad_dirs, f"package directories must all be 0755: {bad_dirs}"
+    for name in ("usr", "usr/local", "usr/local/netcheck"):
+        assert dirs.get(name) == 0o755, f"{name} must be traversable by netcheck"
 
     service = data["usr/local/netcheck/init.d/netcheck.service"][0].decode()
     assert "\nUser=netcheck\n" in service
@@ -130,6 +143,22 @@ def test() -> None:
     assert 'chgrp "${APPID}" /var/api' in postinst
     assert 'rm -f /usr/www/netcheck' in postrm
     assert 'rm -rf "${APP_DIR}/data"' in postrm and 'rm -rf "${APP_DIR}/logs"' in postrm
+    # F4/F11: ordinary remove must be a full clean-up, not only purge.
+    assert 'rm -rf "${APP_DIR}"' in postrm and 'rm -rf /run/netcheck' in postrm
+    assert 'userdel "${APPID}"' in postrm and 'groupdel "${APPID}"' in postrm
+    assert 'netcheck.service.d' in postrm and '/var/backups/netcheck' in postrm
+    assert 'remove|purge)' in postrm
+    # V1: no system-account flag in either account-creation path.
+    preinst = control["preinst"][0].decode()
+    for account_script in (preinst, postinst):
+        assert '--system' not in account_script, "V1 system-account flag leaked"
+    assert 'useradd --no-create-home' in preinst
+    assert 'useradd --no-create-home' in postinst
+    assert 'chmod 0640 "${APP_DIR}/config.ini"' in postinst
+    assert 'chmod -R u=rwX,go= "${APP_DIR}/data" "${APP_DIR}/logs"' in postinst
+    # S11: new runtime files stay private.
+    for unit in (service, bpf_service):
+        assert 'UMask=0077' in unit
 
     # ---- compliance dossier (review items C2-C8, S8/S9) ----
     required_compliance = {
@@ -176,6 +205,17 @@ def test() -> None:
     assert {"MIT", "BSD-3-Clause", "BSD-2-Clause", "Apache-2.0"} <= sppx
     assert any(component["name"] == "github.com/cilium/ebpf"
                for component in sbom["components"])
+    # V6: the bundled ELF is declared with a hash and provenance properties.
+    bundled = next(c for c in sbom["components"] if c["name"] == "netcheck-bpf")
+    assert bundled["hashes"][0]["alg"] == "SHA-256"
+    assert bundled["hashes"][0]["content"] == hashlib.sha256(
+        (ROOT / "bin/netcheck-bpf").read_bytes()).hexdigest()
+    props = {item["name"]: item["value"] for item in bundled["properties"]}
+    assert props["origin"] == "bpfcollector/ in Moechz/netcheck"
+    assert "why-bundled" in props and "purpose" in props
+    assert "usr/local/netcheck/compliance/BUNDLED-BINARY.txt" in data
+    assert f"SHA-256:    {bundled['hashes'][0]['content']}" in data[
+        "usr/local/netcheck/compliance/BUNDLED-BINARY.txt"][0].decode()
 
     # ---- least privilege (review item V1/S1): every service is non-root ----
     helper_unit = data["usr/local/netcheck/init.d/netcheck-helper.service"][0].decode()
@@ -195,6 +235,10 @@ def test() -> None:
     assert "NoNewPrivileges=true" in service and "RestrictAddressFamilies=" in service
     for unit in (service, helper_unit, bpf_unit):
         assert "\nUser=0\n" not in unit and "\nUser=root\n" not in unit
+        assert "UMask=0077" in unit
+        user_index = [i for i, line in enumerate(unit.splitlines())
+                      if line == "User=netcheck"]
+        assert user_index and user_index[0] < 8, "User=netcheck must be near the top"
 
     assert not any(name.endswith("/.DS_Store") for name in data)
     assert not any("/data/" in name for name in data)

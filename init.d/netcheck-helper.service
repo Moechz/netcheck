@@ -3,11 +3,11 @@ Description=NetCheck repair helper (non-root, least-privilege; see compliance/pr
 After=network.target netcheck.service
 
 [Service]
-Type=simple
-# All NetCheck services share the dedicated non-root account created by
-# postinst. No service runs as root (review item V1).
 User=netcheck
 Group=netcheck
+# All NetCheck services share the dedicated non-root account created by
+# postinst. No service runs as root (review item V1).
+Type=simple
 # --- Least privilege (audit item V1/S1; full dossier: compliance/privileged-channel.md)
 #   CAP_CHOWN        normalize /run/netcheck and keep /etc/systemd/network/*.network
 #                    root-owned after atomic replacement

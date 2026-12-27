@@ -1,7 +1,7 @@
 # 供应链与构建来源说明（含 .deb 维护脚本）
 # Supply Chain, Build Provenance and Debian Maintainer Scripts
 
-- 适用版本：NetCheck 1.2.64（应用 ID `netcheck`）
+- 适用版本：NetCheck 1.2.65（应用 ID `netcheck`）
 - 本文回答审核项 **S8 / S9（可选补充）**：`.deb`、维护脚本与仓库来源说明。
 
 ---
@@ -18,9 +18,19 @@
 | 源码版本快照 | 每个 Release 附带 `netcheck_<版本>_src.tar.gz`（含 SHA-256） | 公开，随 Release 下载 |
 | 合规材料（本目录） | `Moechz/netcheck/compliance/` | 公开 URL，可直接下载比对 |
 
-**包内可审计性（V6）**：自 1.2.60 起 deb 内 Python 后端以明文 `.py` 随包分发
-（此前的相邻 `.pyc` 字节码载荷已移除），`bin/netcheck-bpf`（包内唯一编译 ELF）
-的源码在上述公开镜像；Web UI 为明文 HTML/JS/CSS。
+**包内可审计性 / 内置可执行文件声明（V6）**：自 1.2.60 起 deb 内 Python 后端以明文
+`.py` 随包分发（此前的相邻 `.pyc` 字节码载荷已移除）；Web UI 为明文 HTML/JS/CSS。
+包内唯一的编译 ELF 是 `bin/netcheck-bpf`，来源、用途与校验和如下：
+
+| 项 | 内容 |
+|---|---|
+| 文件 | `/usr/local/netcheck/bin/netcheck-bpf` |
+| 来源 | 公开仓库 `Moechz/netcheck` 的 `bpfcollector/`（tag `v1.2.65`），Go 1.27.5 构建；依赖版本由 `go.mod`/`go.sum` 锁定 |
+| 用途 | 只读 eBPF 流量采集器（AF_PACKET 字节计数 + socket-filter 程序），由非 root 的 `netcheck-bpf.service` 以最小 ambient 能力运行 |
+| 为何必须内置 | TOS 设备不提供 Go 工具链；安装时现编会在离线 NAS 上失败。源码公开、构建可复现，故内置一个受校验和保护的 ELF |
+| 构建命令 | `CGO_ENABLED=0 GOOS=linux GOARCH=<arch> go build -trimpath -ldflags='-s -w -buildid=' -o bin/netcheck-bpf .` |
+| SHA-256（1.2.65） | amd64 `3c70adfe688974e5d05ea18d1694bd4836e1faaaac5f6bca2dc73259805536c5`；arm64 `f9ec5895679bf3cafd054f718c210aadb72ac8cd7adc9760d3e8681a891af455` |
+| 随包声明 | `compliance/BUNDLED-BINARY.txt`（按实际构建生成）、`compliance/SBOM.json` 的 `netcheck-bpf` 组件（`hashes`）、`contract/expected.json` 的 `bpf_collector_binary_sha256` |
 
 应用的全部可执行代码均由上述源码构建，无第三方预编译产物：
 `bin/netcheck`、`bin/netcheck-helper` 是包内 Python 入口脚本，`bin/netcheck-bpf`
@@ -39,8 +49,8 @@
 #       dpkg-deb（Linux 可选；无 dpkg-deb 时使用内置 GNU deb 写入器）
 
 cd netcheck
-./build.sh amd64       # 产出 netcheck_1.2.64_amd64.deb + .sha256
-./build.sh arm64       # 产出 netcheck_1.2.64_arm64.deb + .sha256
+./build.sh amd64       # 产出 netcheck_1.2.65_amd64.deb + .sha256
+./build.sh arm64       # 产出 netcheck_1.2.65_arm64.deb + .sha256
 ```
 
 `build.sh` 的 8 个强制步骤：
@@ -67,7 +77,7 @@ javascript-obfuscator 处理（L2）。上述工具版本记录于 SBOM 的 `met
 四个脚本位于包的 control 成员中，可直接抽取核验：
 
 ```bash
-dpkg-deb -e netcheck_1.2.64_amd64.deb /tmp/netcheck-control
+dpkg-deb -e netcheck_1.2.65_amd64.deb /tmp/netcheck-control
 ls -l /tmp/netcheck-control      # control md5sums preinst postinst prerm postrm
 sha256sum /tmp/netcheck-control/postinst /tmp/netcheck-control/prerm \
           /tmp/netcheck-control/postrm /tmp/netcheck-control/preinst
@@ -75,10 +85,10 @@ sha256sum /tmp/netcheck-control/postinst /tmp/netcheck-control/prerm \
 
 | 脚本 | 行为摘要（仅使用幂等命令，无网络访问、无脚本下载） |
 |---|---|
-| `preinst` | 空操作（`exit 0`）。刻意保持最小：即使专用账户尚未创建，dpkg 也能完成解包 |
-| `postinst` | ① 创建系统账户/组 `netcheck`（`--no-create-home --shell /usr/sbin/nologin`）；② 创建 `data/`（`data/auth` 权限 0700）与 `logs/` 并 `chown netcheck`；③ 处理 TOS 的 `/var/api`（符号链接目标、ACL 或组回退）；④ 解包 `webui.bz2` → `webui/`；⑤ 注册 `/usr/www/netcheck` 符号链接；⑥ 安装三个 systemd 单元、`/run/netcheck` 属主与窄范围 polkit 策略 → `daemon-reload` → `enable` → `restart` |
+| `preinst` | 解包前创建专用普通账户/组 `netcheck`（不使用 system 账号参数，新账号 UID ≥ 1000；已存在则不动）；任何失败都不阻断 dpkg，由 `postinst` 重试 |
+| `postinst` | ① 兜底创建普通账户/组；② 创建 `data/` 与 `logs/` 并设为 `netcheck` 的 0700/0600（S11）；③ 处理 TOS 的 `/var/api`（符号链接目标、ACL 或 0770 组回退）；④ 解包 `webui.bz2` → `webui/`；⑤ 注册 `/usr/www/netcheck` 符号链接；⑥ 修正包目录为 0755（F2）；⑦ 安装三个 systemd 单元、`/run/netcheck` 属主与窄范围 polkit 策略 → `daemon-reload` → `enable` → `restart` |
 | `prerm` | `systemctl stop` 并 `disable` 三个单元 |
-| `postrm` | 移除 `/usr/www/netcheck`；`purge` 时额外删除 `data/`、`logs/`、`/run/netcheck`、三个单元文件并 `daemon-reload`（普通 `remove` 保留数据，便于升级/重装） |
+| `postrm` | 普通 `remove` 与 `purge` 都完整清理（F4/F11）：`/usr/www/netcheck`、`/run/netcheck`、`data/`、`logs/`、生成的 `webui/`、整个 `/usr/local/netcheck`、三个单元及其 drop-in/启用链接、polkit 策略、`/var/backups/netcheck`、服务账户与组；升级时不清理 |
 
 脚本的 SHA-256 与字节数同时记录在包内 `compliance/MANIFEST.json`，便于逐版本比对；
 脚本不进行任何网络下载、不执行 `curl|bash`、不修改与自身无关的目录。
@@ -86,7 +96,7 @@ sha256sum /tmp/netcheck-control/postinst /tmp/netcheck-control/prerm \
 ### 4. 包结构
 
 ```
-netcheck_1.2.64_<arch>.deb
+netcheck_1.2.65_<arch>.deb
 ├── debian-binary
 ├── control.tar.gz   → control, md5sums, preinst, postinst, prerm, postrm
 └── data.tar.gz      → ./usr/local/netcheck/
@@ -108,10 +118,10 @@ netcheck_1.2.64_<arch>.deb
 ### 5. 独立复核命令
 
 ```bash
-sha256sum -c netcheck_1.2.64_amd64.deb.sha256
-dpkg-deb -I netcheck_1.2.64_amd64.deb          # control 字段与版本
-dpkg-deb -c netcheck_1.2.64_amd64.deb | head   # 文件清单与权限
-dpkg-deb -e netcheck_1.2.64_amd64.deb /tmp/nc  # 维护脚本
+sha256sum -c netcheck_1.2.65_amd64.deb.sha256
+dpkg-deb -I netcheck_1.2.65_amd64.deb          # control 字段与版本
+dpkg-deb -c netcheck_1.2.65_amd64.deb | head   # 文件清单与权限
+dpkg-deb -e netcheck_1.2.65_amd64.deb /tmp/nc  # 维护脚本
 python3 - <<'PY'                                # 契约哈希比对（安装后）
 import json,hashlib,pathlib
 c=json.load(open('/usr/local/netcheck/contract/expected.json'))
@@ -127,8 +137,10 @@ PY
 ### 6. SBOM
 
 `compliance/SBOM.json` 为 CycloneDX 1.5 风格的最小软件物料清单，列出应用本体
-（Apache-2.0）与全部随包/构建期组件及其 SPDX 许可证标识；`MANIFEST.json` 列出
-每个合规文件与维护脚本的 SHA-256、契约哈希与构建信息。
+（Apache-2.0）与全部随包/构建期组件及其 SPDX 许可证标识；其中 `netcheck-bpf`
+组件带 `SHA-256` 哈希、来源与“为何必须内置”属性（V6）。`MANIFEST.json` 列出
+每个合规文件与维护脚本的 SHA-256、契约哈希与构建信息；`BUNDLED-BINARY.txt`
+是按实际 ELF 生成的逐包校验和声明。
 
 ---
 
@@ -156,12 +168,17 @@ obfuscated, with tool versions recorded in the SBOM.
 
 The four Debian maintainer scripts are inside the control member and can be
 extracted with `dpkg-deb -e`; their SHA-256 and sizes are recorded in
-`compliance/MANIFEST.json`. `preinst` is a no-op; `postinst` creates the
-non-root `netcheck` account, prepares data/log directories and the TOS
-`/var/api` ACL, unpacks `webui.bz2`, links `/usr/www/netcheck`, registers the
+`compliance/MANIFEST.json`. `preinst` creates the normal-UID (>= 1000)
+`netcheck` account/group before unpack (existing accounts are left untouched);
+`postinst` retries that account creation, prepares private 0700/0600
+data/log directories and the TOS `/var/api` ACL, unpacks `webui.bz2`, links
+`/usr/www/netcheck`, normalises package directories to 0755, registers the
 three systemd units, normalises `/run/netcheck` and installs the narrow polkit
-policy used by the non-root helper; `prerm` stops and disables them; `postrm` removes
-`/usr/www/netcheck` and, on `purge`, all application data, logs, runtime
-sockets and unit files. No maintainer script downloads anything or touches
-unrelated paths. Verification commands and the CycloneDX-style `SBOM.json` /
-`MANIFEST.json` are provided in sections 5 and 6.
+policy used by the non-root helper; `prerm` stops and disables them; `postrm`
+removes `/usr/www/netcheck`, all application data/logs, the application
+directory, runtime sockets, unit files, unit drop-ins, the polkit policy and
+the service account on both `remove` and `purge` (upgrades are untouched). No
+maintainer script downloads anything or touches unrelated paths. Verification
+commands and the CycloneDX-style `SBOM.json` / `MANIFEST.json`, plus the
+per-package `BUNDLED-BINARY.txt` (V6 origin/purpose/SHA-256 declaration), are
+provided in sections 5 and 6.

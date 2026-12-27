@@ -3,11 +3,11 @@ Description=NetCheck Go eBPF traffic collector (non-root, least-privilege read-o
 After=network.target netcheck-helper.service
 
 [Service]
-Type=simple
-# All NetCheck services share the dedicated non-root account created by
-# postinst. No service runs as root (review item V1).
 User=netcheck
 Group=netcheck
+# All NetCheck services share the dedicated non-root account created by
+# postinst. No service runs as root (review item V1).
+Type=simple
 # --- Least privilege (read-only counters; see compliance/privileged-channel.md)
 #   CAP_BPF      load the socket-filter eBPF program and create the traffic map
 #   CAP_PERFMON  required by the BPF verifier/loader for program load (>=5.8)
@@ -35,7 +35,7 @@ ExecStartPre=/bin/mkdir -p /run/netcheck
 WorkingDirectory=/usr/local/netcheck
 ExecStart=/usr/local/netcheck/bin/netcheck-bpf
 Environment=NETCHECK_ROOT=/usr/local/netcheck
-UMask=0007
+UMask=0077
 # NOTE: no Restart=/RestartSec= on purpose - the TOS App Center manages
 # application lifecycle (store review item S05); units start at boot via
 # WantedBy= + enable, and a crashed unit surfaces as an explicit failure

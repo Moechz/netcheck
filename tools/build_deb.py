@@ -350,9 +350,58 @@ def render_compliance_pages() -> None:
     module.build(COMPLIANCE_DIR, ROOT / "webui" / "compliance")
 
 
+def write_bundled_binary_disclosure(version: str, platform: str, app_dir: Path) -> None:
+    """Write the review-item V6 declaration for the single bundled ELF.
+
+    The checksum is generated from the exact binary in this build, so it can be
+    verified offline against the shipped file without trusting the release
+    notes or an external page.
+    """
+    binary = ROOT / "bin/netcheck-bpf"
+    digest = sha256(binary)
+    arch = PLATFORM_ARCH[platform]
+    disclosure = f"""Bundled executable declaration — review item V6
+================================================
+
+Package: netcheck {version} ({platform}, Debian architecture {arch})
+Generated from the exact binary shipped in this package.
+
+File:       usr/local/netcheck/bin/netcheck-bpf
+SHA-256:    {digest}
+Size:       {binary.stat().st_size} bytes
+
+Origin:     bpfcollector/ in the public source repository
+            https://github.com/Moechz/netcheck (release tag v{version})
+            Go module versions are pinned by bpfcollector/go.mod and go.sum.
+Purpose:    Read-only eBPF traffic collector (AF_PACKET byte counters and a
+            socket-filter program) used by netcheck-bpf.service. It runs as
+            the non-root netcheck account with the minimal ambient capability
+            set CAP_BPF CAP_PERFMON CAP_NET_RAW.
+Why bundled: TOS devices do not ship a Go toolchain. Requiring one at install
+            time would make every install fail on an offline NAS; shipping the
+            source and building on-device is not a viable runtime path. The
+            collector therefore ships as one reproducible, checksum-pinned ELF.
+Build:      CGO_ENABLED=0 GOOS=linux GOARCH={arch} go build \
+              -trimpath -ldflags='-s -w -buildid=' -o bin/netcheck-bpf .
+            (Go 1.27.5, built from bpfcollector/ on the controlled build host)
+Licences:   NetCheck collector Apache-2.0; Go standard library BSD-3-Clause;
+            github.com/cilium/ebpf v0.22.0 MIT; golang.org/x/sys v0.48.0
+            BSD-3-Clause; cilium/ebpf example headers BSD-2-Clause. Full texts
+            ship in compliance/licenses/; see NOTICE and compliance/licenses.md.
+Verify:     sha256sum /usr/local/netcheck/bin/netcheck-bpf
+            expected {digest}
+            The same digest is in compliance/SBOM.json (component
+            "netcheck-bpf") and contract/expected.json
+            (bpf_collector_binary_sha256).
+"""
+    (app_dir / "compliance" / "BUNDLED-BINARY.txt").write_text(
+        disclosure, encoding="utf-8")
+
+
 def build_sbom(version: str, platform: str) -> Dict[str, object]:
     """Minimal CycloneDX 1.5 inventory of everything relevant to the package."""
     meta = json.loads((ROOT / "version.json").read_text(encoding="utf-8"))
+    bpf_sha256 = sha256(ROOT / "bin/netcheck-bpf")
     return {
         "bomFormat": "CycloneDX",
         "specVersion": "1.5",
@@ -371,6 +420,11 @@ def build_sbom(version: str, platform: str) -> Dict[str, object]:
                     {"name": "platform", "value": platform},
                     {"name": "package", "value": "deb"},
                     {"name": "tos.minimum", "value": "TOS 7.0"},
+                    {"name": "v6.bundled-binary",
+                     "value": "usr/local/netcheck/bin/netcheck-bpf"},
+                    {"name": "v6.declaration",
+                     "value": "compliance/BUNDLED-BINARY.txt"},
+                    {"name": "v6.sha256", "value": bpf_sha256},
                 ],
             },
             "tools": [
@@ -381,6 +435,21 @@ def build_sbom(version: str, platform: str) -> Dict[str, object]:
             ],
         },
         "components": [
+            {
+                "type": "application", "bom-ref": "netcheck-bpf",
+                "name": "netcheck-bpf", "version": version,
+                "description": "Bundled Go/eBPF traffic collector (review item V6)",
+                "hashes": [{"alg": "SHA-256", "content": bpf_sha256}],
+                "licenses": [{"license": {"id": "Apache-2.0"}}],
+                "properties": [
+                    {"name": "path", "value": "usr/local/netcheck/bin/netcheck-bpf"},
+                    {"name": "origin", "value": "bpfcollector/ in Moechz/netcheck"},
+                    {"name": "purpose", "value": "read-only eBPF traffic collector"},
+                    {"name": "why-bundled",
+                     "value": "TOS has no Go toolchain; source is public and the ELF is reproducible"},
+                    {"name": "declaration", "value": "compliance/BUNDLED-BINARY.txt"},
+                ],
+            },
             {
                 "type": "library", "bom-ref": "pkg:golang/github.com/cilium/ebpf@v0.22.0",
                 "name": "github.com/cilium/ebpf", "version": "v0.22.0",
@@ -488,13 +557,20 @@ def build_compliance_manifest(version: str, platform: str, app_dir: Path) -> Dic
         "service_units": services,
         "maintainer_scripts": maintainer,
         "review_items": {
-            "V1/S1": "compliance/privileged-channel.md",
+            "V1/S1": "compliance/privileged-channel.md (normal UID >= 1000 account, User= first in every unit)",
             "C2": "compliance/licenses.md + LICENSE + NOTICE + compliance/licenses/",
             "C3": "compliance/privacy-policy.md",
             "C4": "compliance/third-party-services.md",
             "C5": "compliance/privacy-policy.md + https://moechz.github.io/netcheck/privacy.html + compliance/data-rights.md",
+            "C7": "compliance/data-rights.md + compliance/privacy-policy.md",
+            "C8": "compliance/third-party-services.md",
             "C10": "README.md + LICENSE + CHANGELOG.md + docs/ + public repository",
+            "F2": "build_deb.py normalises package directories to 0755; postinst repairs upgrades",
+            "F4/F11": "DEBIAN/postrm full cleanup on remove and purge",
+            "F7/F9": "lib/netcheck/app.py ensure_socket_dir + netcheck.service ExecStartPre",
+            "S11": "postinst data/logs 0700/0600 + config 0640 + unit UMask=0077",
             "S8/S9": "compliance/supply-chain.md + maintainer_scripts",
+            "V6": "compliance/BUNDLED-BINARY.txt + SBOM.json netcheck-bpf component + NOTICE",
         },
     }
 
@@ -514,6 +590,9 @@ def stage_package(platform: str, config: Dict[str, object], control: Dict[str, s
         json.dumps(staged_config, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+    # S11: configuration is not world-readable. postinst chgrps it to the
+    # service group after unpack (the group may not exist at build time).
+    (app_dir / "config.ini").chmod(0o640)
     copy_file(ROOT / f"{APP_ID}.lang", app_dir / f"{APP_ID}.lang")
     copy_file(ROOT / "version.json", app_dir / "version.json")
     copy_tree(ROOT / "bin", app_dir / "bin")
@@ -543,6 +622,7 @@ def stage_package(platform: str, config: Dict[str, object], control: Dict[str, s
     compile_lib_bytecode(staging)  # no-op since 1.2.60: plain .py ships (V6)
 
     # SBOM + compliance file manifest describe exactly what ships in the package.
+    write_bundled_binary_disclosure(str(config["version"]), platform, app_dir)
     (app_dir / "compliance" / "SBOM.json").write_text(
         json.dumps(build_sbom(str(config["version"]), platform), indent=2,
                    ensure_ascii=False, sort_keys=False) + "\n", encoding="utf-8")
@@ -559,6 +639,20 @@ def stage_package(platform: str, config: Dict[str, object], control: Dict[str, s
     (debian_dir / "md5sums").write_text("\n".join(hashes) + "\n", encoding="utf-8")
     (debian_dir / "md5sums").chmod(0o644)
     return staging
+
+
+def normalize_directory_modes(root: Path) -> None:
+    """Force package directories to 0755.
+
+    mkdir() obeys the build host's umask; with 0027 the packaged
+    /usr, /usr/local and /usr/local/netcheck directories ended up 0750
+    root:root. A non-root User=netcheck service then could not traverse its
+    own tree (review item F2). Directory modes are an explicit part of the
+    package contract, not an artefact of the build shell.
+    """
+    for path in sorted(root.rglob("*")):
+        if path.is_dir():
+            path.chmod(0o755)
 
 
 def make_tar_bytes(root: Path, members: Iterable[Path]) -> bytes:
@@ -698,6 +792,7 @@ def validate_package(path: Path, platform: str) -> None:
 
     control_files: Dict[str, bytes] = {}
     data_files: Dict[str, bytes] = {}
+    data_dirs: Dict[str, int] = {}
     archives = (
         ("control.tar.gz", control_files),
         ("data.tar.gz", data_files),
@@ -712,6 +807,16 @@ def validate_package(path: Path, platform: str) -> None:
                         if clean_name.startswith("./"):
                             clean_name = clean_name[2:]
                         target[clean_name] = stream.read()
+                elif member.isdir() and archive_name == "data.tar.gz":
+                    clean_name = member.name
+                    if clean_name.startswith("./"):
+                        clean_name = clean_name[2:]
+                    data_dirs[clean_name.rstrip("/") or "."] = member.mode & 0o7777
+    for name, mode in data_dirs.items():
+        if mode != 0o755:
+            raise ValueError(
+                f"package directory mode must be 0755 (found {oct(mode)}): {name}"
+            )
 
     required_control = {"control", "md5sums", "preinst", "postinst", "prerm", "postrm"}
     if required_control - set(control_files):
@@ -738,6 +843,7 @@ def validate_package(path: Path, platform: str) -> None:
         "usr/local/netcheck/NOTICE",
         "usr/local/netcheck/compliance/SBOM.json",
         "usr/local/netcheck/compliance/MANIFEST.json",
+        "usr/local/netcheck/compliance/BUNDLED-BINARY.txt",
         "usr/share/doc/netcheck/copyright",
     }
     required_compliance |= {
@@ -752,6 +858,11 @@ def validate_package(path: Path, platform: str) -> None:
             raise ValueError(f"license text is missing: {name}")
     if "Apache License" not in data_files["usr/local/netcheck/LICENSE"].decode("utf-8"):
         raise ValueError("packaged LICENSE is not the Apache-2.0 text")
+    bpf_digest = hashlib.sha256(
+        data_files["usr/local/netcheck/bin/netcheck-bpf"]).hexdigest()
+    if bpf_digest not in data_files[
+            "usr/local/netcheck/compliance/BUNDLED-BINARY.txt"].decode("utf-8"):
+        raise ValueError("V6 declaration does not carry the packaged binary digest")
     for name in COMPLIANCE_DOCS:
         body = data_files[f"usr/local/netcheck/compliance/{name}"].decode("utf-8")
         if len(body) < 1200 or "## " not in body:
@@ -876,6 +987,7 @@ def build(platform: str) -> Path:
     write_webui_archive()
     write_contract(version)
     staging = stage_package(platform, config, control)
+    normalize_directory_modes(staging)
     # output name uses the Debian architecture (amd64/arm64) so the filename
     # always matches the package's Architecture: field and the output of
     # `dpkg --print-architecture` on the target machine

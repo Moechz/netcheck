@@ -1,0 +1,54 @@
+NetCheck — TOS 7 Network Diagnosis & Repair
+Copyright 2026 Moechz
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product bundles the following third-party components in the binary
+`bin/netcheck-bpf` (Go 1.27.5, statically linked, dependencies pinned by
+`bpfcollector/go.mod`/`go.sum` and downloaded at build time):
+
+  - Go standard library 1.27.5            BSD 3-Clause License
+      Copyright (c) 2009 The Go Authors
+  - github.com/cilium/ebpf v0.22.0        MIT License
+      Copyright (c) 2017 Nathan Sweet
+      Copyright (c) 2018, 2019 Cloudflare
+      Copyright (c) 2019 Authors of Cilium
+  - golang.org/x/sys v0.48.0              BSD 3-Clause License
+      Copyright (c) 2009 The Go Authors
+
+The eBPF program source `bpfcollector/_bpf/traffic.bpf.c` is built on the
+header set under `bpfcollector/_headers/` which originates from the
+cilium/ebpf examples and is covered by the BSD 2-Clause License.
+
+Bundled executable declaration (review item V6)
+
+The package contains exactly one bundled executable:
+  usr/local/netcheck/bin/netcheck-bpf
+
+  Origin:  bpfcollector/ in https://github.com/Moechz/netcheck (tag v1.2.65),
+           built with Go 1.27.5; modules pinned by go.mod/go.sum.
+  Purpose: read-only eBPF traffic collector for netcheck-bpf.service
+           (non-root, ambient CAP_BPF CAP_PERFMON CAP_NET_RAW).
+  Why bundled: TOS has no Go toolchain; on-device source builds are not
+           possible on offline NAS devices. Source is public and the binary is
+           reproducible.
+  SHA-256 (1.2.65):
+    amd64  3c70adfe688974e5d05ea18d1694bd4836e1faaaac5f6bca2dc73259805536c5
+    arm64  f9ec5895679bf3cafd054f718c210aadb72ac8cd7adc9760d3e8681a891af455
+  The per-package value is generated from the exact shipped file into
+  compliance/BUNDLED-BINARY.txt, compliance/SBOM.json (component netcheck-bpf)
+  and contract/expected.json (bpf_collector_binary_sha256).
+
+Full license texts are shipped in `compliance/licenses/` inside the installed
+application directory (`/usr/local/netcheck/compliance/licenses/`).
+
+No third-party Python package is bundled or redistributed: the backend uses
+only the Python 3.10 standard library (PSF License). The optional `requests`
+module is never shipped; if an operator places one under
+`<app_root>/depends/` it is used from the local filesystem only.
+
+Build-time-only tools (not redistributed in the package):
+javascript-obfuscator (BSD-2-Clause), terser (BSD-2-Clause), Node.js,
+the Go toolchain (BSD-3-Clause) and clang (Apache-2.0 with LLVM exception,
+used to compile the eBPF object on Linux).
+

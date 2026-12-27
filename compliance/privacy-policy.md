@@ -1,7 +1,7 @@
 # NetCheck 隐私政策 / Privacy Policy
 
 - 适用应用：NetCheck（应用 ID `netcheck`），TerraMaster TOS 7 应用
-- 版本：1.2.64 · 生效日期：2026-12-19
+- 版本：1.2.65 · 生效日期：2026-12-27
 - 数据控制者 / Developer & Publisher：Moechz（https://github.com/Moechz/netcheck/issues）
 - 本政策随包分发（`/usr/local/netcheck/compliance/privacy-policy.md`），
   并发布于 https://moechz.github.io/netcheck/privacy.html （帮助页入口：https://moechz.github.io/netcheck/）。
@@ -150,7 +150,7 @@ Everything is stored under the application directory `/usr/local/netcheck/`
 
 | Data | Path | Default retention |
 |---|---|---|
-| Account & recovery-code hashes | `data/auth/users.json` (0600) | until deleted / purged |
+| Account & recovery-code hashes | `data/auth/users.json` (0600) | until deleted / uninstalled |
 | Sessions | `data/auth/sessions.json` | 24 hours |
 | Settings | `data/settings.json` | until changed / purged |
 | Diagnosis history | `data/diag-history/*.json` | last 50 reports (`retention.diag_history`) |

@@ -7,12 +7,18 @@ APP_DIR="/usr/local/${APPID}"
 # later upgrades can recognize files this package created.
 PKG_VERSION="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "${APP_DIR}/config.ini" 2>/dev/null | head -n1)"
 
-# TOS 7 requires applications to use their own non-root account.
+# TOS 7 requires applications to use their own non-root account. Review item
+# V1 requires a normal account with UID >= 1000: never request a system
+# account here (a system UID < 1000 is treated as root by the static package
+# checks). Existing accounts (including a legacy system UID created by 1.2.64)
+# are intentionally left untouched so upgrades keep working.
 if ! getent group "${APPID}" >/dev/null 2>&1; then
-    groupadd --system "${APPID}" 2>/dev/null || true
+    groupadd "${APPID}" 2>/dev/null || true
 fi
 if ! id -u "${APPID}" >/dev/null 2>&1; then
-    useradd --system --gid "${APPID}" --no-create-home --shell /usr/sbin/nologin "${APPID}" 2>/dev/null || true
+    useradd --no-create-home --shell /usr/sbin/nologin --gid "${APPID}" "${APPID}" 2>/dev/null \
+        || useradd --no-create-home --shell /usr/sbin/nologin "${APPID}" 2>/dev/null \
+        || true
 fi
 
 mkdir -p "${APP_DIR}/data/auth" "${APP_DIR}/data/backups" \
@@ -27,19 +33,25 @@ if [ ! -d /var/api ]; then
     mkdir -p /var/api
 fi
 chown -R "${APPID}:${APPID}" "${APP_DIR}/data" "${APP_DIR}/logs"
-chmod 700 "${APP_DIR}/data/auth"
+# S11: key runtime files are private to the service account (directories 0700,
+# files 0600). Apply on every install so an upgrade from a 0755/0644 layout is
+# repaired too. UMask=0077 in the units keeps new files private.
+for d in data data/auth data/backups data/snapshots data/tmp logs; do
+    chmod 0700 "${APP_DIR}/${d}"
+done
+chmod -R u=rwX,go= "${APP_DIR}/data" "${APP_DIR}/logs" || true
 
 # TOS creates /var/api as an admin-owned 0755 directory on some installations.
 # NetCheck must not run as root, so grant only this app user permission to
-# create its platform-proxy socket. Do not change the directory owner/mode.
-# /tmp or tmpfs targets may not support POSIX ACLs; treat any setfacl
-# failure as "unavailable" and apply the traditional group fallback.
+# create its platform-proxy socket. Do not change the directory owner/mode
+# when POSIX ACLs are available; the group fallback is 0770, not world-readable
+# (S11). /tmp or tmpfs targets may not support ACLs.
 if command -v setfacl >/dev/null 2>&1 \
    && setfacl -m "u:${APPID}:rwx" /var/api 2>/dev/null; then
     :
 else
     chgrp "${APPID}" /var/api
-    chmod u+rwx,g+rwx,o+rX /var/api
+    chmod u+rwx,g+rwx,o-rwx /var/api
 fi
 
 # webui.bz2 is the fixed frontend archive filename required by TOS 7.
@@ -52,6 +64,21 @@ fi
 # direct dpkg installation behaves like App Center deployment.
 if [ -d /usr/www ]; then
     ln -sfn "$APP_DIR/webui" "/usr/www/${APPID}"
+fi
+
+# F2: the 1.2.64 package directories were built with the CI host umask and could
+# be 0750 root:root, so the non-root service could not traverse its own tree.
+# Normalise code/compliance directories to 0755 on every install; data/ and
+# logs/ keep the stricter 0700 modes set above. The package payload itself is
+# also built with 0755 directories.
+find "${APP_DIR}" \( -path "${APP_DIR}/data" -o -path "${APP_DIR}/logs" \) -prune \
+     -o -type d -exec chmod 0755 {} +
+find "${APP_DIR}" \( -path "${APP_DIR}/data" -o -path "${APP_DIR}/logs" \) -prune \
+     -o -type f -exec chmod a+r {} +
+# The service may read, but not modify, its configuration (S11).
+if [ -f "${APP_DIR}/config.ini" ]; then
+    chgrp "${APPID}" "${APP_DIR}/config.ini"
+    chmod 0640 "${APP_DIR}/config.ini"
 fi
 
 # ---- legacy field drop-in migration (review item, field report 2026-09-15) ----

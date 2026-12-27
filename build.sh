@@ -131,7 +131,7 @@ for language in required_langs:
 print(f"  metadata OK: netcheck v{version}, publisher={config['publisher']}")
 PY
 
-echo "== [6/8] Non-root main service and least-privilege check =="
+echo "== [6/8] Non-root main service, UID>=1000 account and least-privilege check =="
 for unit in netcheck netcheck-helper netcheck-bpf; do
     grep -q '^User=netcheck$' "init.d/${unit}.service" \
         || fail "${unit} must run as netcheck (review item V1)"
@@ -139,10 +139,38 @@ for unit in netcheck netcheck-helper netcheck-bpf; do
         || fail "${unit} must run with Group=netcheck"
     grep -q '^NoNewPrivileges=true$' "init.d/${unit}.service" \
         || fail "${unit} must keep NoNewPrivileges=true"
+    grep -q '^UMask=0077$' "init.d/${unit}.service" \
+        || fail "${unit} must use UMask=0077 (file-permission minimisation, S11)"
+    # V1: the account declaration must be immediately readable by a static
+    # checker, not buried under long comments. Tailscale hit the same issue.
+    user_line="$(grep -n '^User=netcheck$' "init.d/${unit}.service" | head -n1 | cut -d: -f1)"
+    [ -n "${user_line}" ] && [ "${user_line}" -le 8 ] \
+        || fail "${unit}: User=netcheck must be within the first 8 lines"
 done
 if grep -RIEn '^User=(0|root)$|^Group=(0|root)$' init.d; then
     fail "a service still runs as root"
 fi
+# V1 root cause (1.2.64): the dedicated account was created with a system
+# account flag => UID < 1000, which the static review treats as root. A normal
+# account (UID >= 1000) is required; legacy accounts are kept by the scripts.
+if grep -RIn -- '--system' DEBIAN/preinst DEBIAN/postinst; then
+    fail "service account must not be created with a system-account flag (V1)"
+fi
+grep -q 'useradd --no-create-home' DEBIAN/preinst \
+    || fail "preinst must create the normal-UID service account"
+grep -q 'useradd --no-create-home' DEBIAN/postinst \
+    || fail "postinst must be able to create the normal-UID service account (upgrade/dpkg retry)"
+grep -q 'chmod 0640 "${APP_DIR}/config.ini"' DEBIAN/postinst \
+    || fail "postinst must restrict config.ini to 0640 (S11)"
+grep -q 'chmod -R u=rwX,go= "${APP_DIR}/data" "${APP_DIR}/logs"' DEBIAN/postinst \
+    || fail "postinst must tighten data/logs permissions (S11)"
+# F4/F11: uninstall must clean both remove and purge, including the account.
+grep -q 'rm -rf "${APP_DIR}"' DEBIAN/postrm \
+    || fail "postrm must remove the application tree on uninstall (F4/F11)"
+grep -q 'userdel "${APPID}"' DEBIAN/postrm \
+    || fail "postrm must remove the package-created account (F11)"
+grep -q 'rm -rf /run/netcheck' DEBIAN/postrm \
+    || fail "postrm must remove the runtime directory (F4/F11)"
 grep -q '^ExecStart=/usr/local/netcheck/bin/netcheck$' init.d/netcheck.service \
     || fail "main service must use the official /usr/local path"
 grep -q '^RestrictAddressFamilies=' init.d/netcheck.service \
@@ -179,6 +207,13 @@ OUT="netcheck_${VERSION}_${DEB_ARCH}.deb"
 [ -s "$OUT" ] || fail "package was not created"
 [ -s "$OUT.sha256" ] || fail "checksum was not created"
 shasum -a 256 -c "$OUT.sha256" || fail "checksum verification"
+
+# F2: every packaged directory must be traversable by the non-root service.
+dpkg-deb -c "$OUT" | awk '$1 ~ /^d/ && $1 != "drwxr-xr-x" { print; bad=1 } END { exit bad }' \
+    || fail "package contains a directory that is not 0755 (F2)"
+# S11: no packaged file may be group/world writable.
+dpkg-deb -c "$OUT" | awk 'substr($1,6,1)=="w" || substr($1,9,1)=="w" { print; bad=1 } END { exit bad }' \
+    || fail "package contains a group/world-writable entry (S11)"
 
 echo
 echo "BUILD OK: $OUT ($(du -h "$OUT" | cut -f1))"

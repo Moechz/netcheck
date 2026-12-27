@@ -3,10 +3,14 @@ Description=NetCheck network diagnosis backend
 After=network.target
 
 [Service]
-Type=simple
 User=netcheck
 Group=netcheck
+Type=simple
 WorkingDirectory=/usr/local/netcheck
+# /var/api may be a symlink to a tmpfs target (e.g. /tmp/api) that is empty
+# after a NAS reboot. Creating that target as the service user lets the
+# backend bind its unix socket without any root execution (F9 recovery).
+ExecStartPre=/bin/sh -c 'if [ -L /var/api ] && [ ! -d /var/api ]; then mkdir -p "$(readlink -f /var/api)" 2>/dev/null || true; fi'
 ExecStart=/usr/local/netcheck/bin/netcheck
 Environment=NETCHECK_ROOT=/usr/local/netcheck
 Environment=NETCHECK_SOCK=/var/api/netcheck.sock
@@ -19,7 +23,7 @@ Environment=NETCHECK_LOGS=/usr/local/netcheck/logs
 NoNewPrivileges=true
 RestrictSUIDSGID=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
-UMask=0027
+UMask=0077
 # Namespace-based sandboxing (ProtectSystem/PrivateTmp) is unavailable on TOS
 # 7.0.1140: it fails with 226/NAMESPACE (kernel 6.12.63, real-device verified).
 # NOTE: ProtectSystem=strict removed - causes 226/NAMESPACE on TOS 7.0.1140

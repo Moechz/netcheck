@@ -1,6 +1,6 @@
 # NetCheck — Network Diagnostics & Repair for TOS 7
 
-![Release](https://img.shields.io/badge/release-1.2.64-2E8B52) ![TOS](https://img.shields.io/badge/platform-TerraMaster%20TOS%207-1877f2) ![Languages](https://img.shields.io/badge/i18n-23%20languages-0d9488)
+![Release](https://img.shields.io/badge/release-1.2.65-2E8B52) ![TOS](https://img.shields.io/badge/platform-TerraMaster%20TOS%207-1877f2) ![Languages](https://img.shields.io/badge/i18n-23%20languages-0d9488)
 
 **NetCheck** is a network health application for TerraMaster NAS running **TOS 7**. It diagnoses connectivity problems from the TOS web UI, explains what broke and where, and walks you through safe repairs — no SSH required.
 
@@ -74,28 +74,28 @@ Download the package matching your NAS architecture from [Releases](https://gith
 **Which package do I need?** Run `dpkg --print-architecture` over SSH — its output (`amd64` or `arm64`) is exactly the file suffix you need. Alternatively, check the CPU in TOS Control Panel: Intel/AMD processors → `amd64`, ARM processors → `arm64`. The suffix always matches the package's internal Debian architecture, so `dpkg -i` will also refuse a mismatched one.
 
 ```bash
-curl -LO https://github.com/Moechz/netcheck/releases/download/v1.2.64/netcheck_1.2.64_amd64.deb
-curl -LO https://github.com/Moechz/netcheck/releases/download/v1.2.64/netcheck_1.2.64_amd64.deb.sha256
-shasum -a 256 -c netcheck_1.2.64_amd64.deb.sha256   # optional integrity check
-sudo dpkg -i netcheck_1.2.64_amd64.deb
+curl -LO https://github.com/Moechz/netcheck/releases/download/v1.2.65/netcheck_1.2.65_amd64.deb
+curl -LO https://github.com/Moechz/netcheck/releases/download/v1.2.65/netcheck_1.2.65_amd64.deb.sha256
+shasum -a 256 -c netcheck_1.2.65_amd64.deb.sha256   # optional integrity check
+sudo dpkg -i netcheck_1.2.65_amd64.deb
 ```
 
 After installation, open NetCheck from the TOS desktop and create the admin account on first launch.
 
-## Current release: 1.2.64
+## Current release: 1.2.65
 
 | Architecture | For NAS with | Package | SHA-256 |
 |---|---|---|---|
-| amd64 (x86-64) | Intel / AMD 64-bit models | [netcheck_1.2.64_amd64.deb](https://github.com/Moechz/netcheck/releases/download/v1.2.64/netcheck_1.2.64_amd64.deb) | `6a3d6a7ff0a696e6777ed3f81ea92132796efc6a6d9e821417eaefa9ebb00fd6` |
-| arm64 (aarch64) | ARM 64-bit models | [netcheck_1.2.64_arm64.deb](https://github.com/Moechz/netcheck/releases/download/v1.2.64/netcheck_1.2.64_arm64.deb) | `b056c70e9ec7d130184772f644532e79af1dfff0041e1b624c6aa93e4c41f1f1` |
+| amd64 (x86-64) | Intel / AMD 64-bit models | [netcheck_1.2.65_amd64.deb](https://github.com/Moechz/netcheck/releases/download/v1.2.65/netcheck_1.2.65_amd64.deb) | `a20f1de97074903367ab85256ac2557a24efc8cf5a0a64098c12d0fbe3a5bb34` |
+| arm64 (aarch64) | ARM 64-bit models | [netcheck_1.2.65_arm64.deb](https://github.com/Moechz/netcheck/releases/download/v1.2.65/netcheck_1.2.65_arm64.deb) | `cf9de8ba3b1cfb0ff8c52d6ac5efb03a97610b10bbd179d69e2c1234051c5567` |
 
 Not sure? `dpkg --print-architecture` over SSH tells you which one. 不确定机型时，SSH 执行 `dpkg --print-architecture`，输出什么后缀就下载哪个包。
 
 ## Verify
 
 ```bash
-shasum -a 256 -c netcheck_1.2.64_amd64.deb.sha256
-shasum -a 256 -c netcheck_1.2.64_arm64.deb.sha256
+shasum -a 256 -c netcheck_1.2.65_amd64.deb.sha256
+shasum -a 256 -c netcheck_1.2.65_arm64.deb.sha256
 ```
 
 ## 🛠 Build from source
@@ -121,13 +121,16 @@ history, trends, alerts, snapshots and repair backups) and logs under
 `/usr/local/netcheck/logs`; runtime sockets live under `/run/netcheck`.
 
 ```bash
-sudo dpkg -r netcheck     # remove package files, keep user data for reinstall
-sudo dpkg --purge netcheck  # remove package and delete data + logs
+sudo dpkg -r netcheck       # full uninstall: data, logs, units and account
+sudo dpkg --purge netcheck  # same cleanup (purge leaves no package residue)
 ```
 
-Back up `/usr/local/netcheck/data` before a purge. The App Center's remove
-action uses the same package scripts. See `compliance/data-rights.md` for
-per-item deletion paths and export options.
+Both remove and purge delete `/usr/local/netcheck` (including `data/` and
+`logs/`), service units, drop-ins, runtime sockets, the polkit policy and the
+package-created account. Back up `/usr/local/netcheck/data` first if you need
+it; version upgrades do not delete data. The App Center's remove action uses
+the same package scripts. See `compliance/data-rights.md` for per-item deletion
+paths and export options.
 
 ## 🔐 Compliance & policies
 
@@ -147,11 +150,12 @@ pages at <https://moechz.github.io/netcheck/>:
 - [Supply chain & build provenance](https://moechz.github.io/netcheck/supply-chain.html)
 - [Security and CVE remediation note](https://moechz.github.io/netcheck/security.html)
 - [Software bill of materials](compliance/SBOM.json)
-- [Per-architecture package manifest](release/1.2.64/MANIFEST.amd64.json) (package SHA-256 and every packaged file hash)
+- [Per-architecture package manifest](release/1.2.65/MANIFEST.amd64.json) (package SHA-256 and every packaged file hash)
 
 ## Privilege model and verification
 
-NetCheck 1.2.64 removes root from **all** services (review item V1). The
+NetCheck 1.2.65 keeps root out of **all** services and uses a normal UID >= 1000
+service account for review item V1. The
 backend, repair helper and eBPF collector run as the same dedicated non-root
 `netcheck` account, with no setuid/setgid files and no `CAP_SYS_ADMIN`:
 

@@ -145,7 +145,7 @@ DEBIAN/
 usr/local/netcheck/
 ```
 
-`postinst` extracts `webui.bz2` into `/usr/local/netcheck/webui/` and registers `/usr/www/netcheck` as a symlink to that directory. This makes direct `dpkg -i` and App Center deployment expose the same frontend path.
+`preinst`/`postinst` create the dedicated `netcheck` account and group with a normal UID (>= 1000; existing accounts, including a legacy system UID, are kept). `postinst` also repairs package directory modes to 0755 (the non-root service must traverse its own tree), creates `data/` and `logs/` as 0700 with 0600 files, sets `config.ini` to 0640 root:netcheck, extracts `webui.bz2` into `/usr/local/netcheck/webui/`, registers `/usr/www/netcheck` as a symlink to that directory, and installs the units and narrow polkit policy. `postrm` performs a full cleanup on both `remove` and `purge` (data, logs, application tree, units, drop-ins, polkit policy, `/var/backups/netcheck`, the `/var/api` grant and the account); the `upgrade` path leaves data intact. This makes direct `dpkg -i` and App Center deployment expose the same frontend path.
 
 On Linux, the builder calls `dpkg-deb --root-owner-group --build`. On macOS, it writes the GNU ar format directly; this deliberately avoids BSD `ar`, whose output is not suitable for Debian package installation. The builder validates member order, control/data paths, architecture, versions, publisher, service user, icon, and checksums.
 

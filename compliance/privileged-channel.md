@@ -1,7 +1,7 @@
 # 非 root 特权通道：最小能力、授权范围与验证说明
 # Non-root Privileged Channel: Least Privilege, Authorisation Scope and Verification
 
-- 适用版本：NetCheck 1.2.64（应用 ID `netcheck`）
+- 适用版本：NetCheck 1.2.65（应用 ID `netcheck`）
 - 本文回答审核项 **V1 / S1**：本版本没有以 root 运行的服务，也不需要
   root 权限豁免。`netcheck.service`、`netcheck-helper.service`、
   `netcheck-bpf.service` 全部以专用非 root 账户 `netcheck` 运行，仅通过
@@ -40,9 +40,27 @@ grep -RIn -E '^User=(0|root)$|^Group=(0|root)$' \
 ```
 
 TOS 部分安装会把用户名 `root` 重映射到无能力的诱饵 uid 9999。本版本不再
-让任何服务解析或使用 `root`，该问题不再影响运行。`netcheck` 是 postinst
-创建的普通系统账户，组名 `netcheck` 的 gid 在不同机器上可能是 996 或 999，
-因此所有单元按**名称**引用该账户/组，不硬编码 uid/gid。
+让任何服务解析或使用 `root`，该问题不再影响运行。`netcheck` 由
+`preinst`/`postinst` 创建为**普通账户（UID ≥ 1000）**，不请求 system 账号；
+组名 `netcheck` 的 gid 因机器而异，因此所有单元按**名称**引用该账户/组，不
+硬编码 uid/gid。
+
+**V1 静态判定说明（1.2.65）**：1.2.64 aarch64 的判词原文为
+`Package inspection: systemd unit does not declare a non-root account or
+explicitly set a non-root User= => the service runs as root (evidence:
+netcheck-bpf.service, netcheck-helper.service)`。当版两个单元其实已有
+`User=netcheck`，但声明位于 [Service] 段较深的注释之后，且建号脚本使用了
+system 账号参数（新账号 UID < 1000，静态检查会视为 root）。本版同时消除这两个
+诱因：三个单元的 `User=`/`Group=` 紧跟 `[Service]` 段首，建号改为普通 UID；
+已有 system UID 账号不迁移以兼容升级。复核命令：
+
+```bash
+getent passwd netcheck   # uid 应 >= 1000（1.2.64 遗留账号除外）
+id -u netcheck
+sed -n '1,10p' /etc/systemd/system/netcheck.service \
+  /etc/systemd/system/netcheck-helper.service \
+  /etc/systemd/system/netcheck-bpf.service   # 都应看到 User=netcheck
+```
 
 ### 2. 为什么仍然需要这些能力
 
@@ -233,7 +251,27 @@ All three units set `NoNewPrivileges=true`, `RestrictSUIDSGID=true`,
 `LockPersonality=true`, `SystemCallArchitectures=native` and restrict address
 families. The package contains **no** setuid/setgid binary and no `setcap`
 entry. No unit resolves or runs as `root`; the TOS root-name remapping issue
-that affected earlier versions no longer applies.
+that affected earlier versions no longer applies. `netcheck` is created by
+`preinst`/`postinst` as a **normal account (UID >= 1000)**, not a system account.
+
+**V1 static-check note (1.2.65):** the 1.2.64 aarch64 finding said
+`Package inspection: systemd unit does not declare a non-root account or
+explicitly set a non-root User= => the service runs as root (evidence:
+netcheck-bpf.service, netcheck-helper.service)`. Both units already had
+`User=netcheck`, but it sat after a long comment block in [Service], and the
+account script used the system-account flag (new UID < 1000, which the static
+check treats as root). This version removes both triggers: `User=`/`Group=` are
+the first directives under `[Service]` in all three units and account creation
+uses the normal UID range. Legacy system-UID accounts are not migrated (upgrade
+compatibility). Verify with:
+
+```bash
+getent passwd netcheck   # uid should be >= 1000 (except a legacy 1.2.64 account)
+id -u netcheck
+sed -n '1,10p' /etc/systemd/system/netcheck.service \
+  /etc/systemd/system/netcheck-helper.service \
+  /etc/systemd/system/netcheck-bpf.service   # each must show User=netcheck
+```
 
 ### 2. Least privilege: why the remaining capabilities are required
 

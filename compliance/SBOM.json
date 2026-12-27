@@ -3,12 +3,12 @@
   "specVersion": "1.5",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-19T13:36:00+08:00",
+    "timestamp": "2026-12-27T13:10:00+08:00",
     "component": {
       "type": "application",
-      "bom-ref": "netcheck@1.2.64",
+      "bom-ref": "netcheck@1.2.65",
       "name": "NetCheck",
-      "version": "1.2.64",
+      "version": "1.2.65",
       "author": "Moechz",
       "supplier": {
         "name": "Moechz",
@@ -33,6 +33,18 @@
         {
           "name": "tos.minimum",
           "value": "TOS 7.0"
+        },
+        {
+          "name": "v6.bundled-binary",
+          "value": "usr/local/netcheck/bin/netcheck-bpf"
+        },
+        {
+          "name": "v6.declaration",
+          "value": "compliance/BUNDLED-BINARY.txt"
+        },
+        {
+          "name": "v6.sha256",
+          "value": "3c70adfe688974e5d05ea18d1694bd4836e1faaaac5f6bca2dc73259805536c5"
         }
       ]
     },
@@ -60,6 +72,48 @@
     ]
   },
   "components": [
+    {
+      "type": "application",
+      "bom-ref": "netcheck-bpf",
+      "name": "netcheck-bpf",
+      "version": "1.2.65",
+      "description": "Bundled Go/eBPF traffic collector (review item V6)",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3c70adfe688974e5d05ea18d1694bd4836e1faaaac5f6bca2dc73259805536c5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "path",
+          "value": "usr/local/netcheck/bin/netcheck-bpf"
+        },
+        {
+          "name": "origin",
+          "value": "bpfcollector/ in Moechz/netcheck"
+        },
+        {
+          "name": "purpose",
+          "value": "read-only eBPF traffic collector"
+        },
+        {
+          "name": "why-bundled",
+          "value": "TOS has no Go toolchain; source is public and the ELF is reproducible"
+        },
+        {
+          "name": "declaration",
+          "value": "compliance/BUNDLED-BINARY.txt"
+        }
+      ]
+    },
     {
       "type": "library",
       "bom-ref": "pkg:golang/github.com/cilium/ebpf@v0.22.0",

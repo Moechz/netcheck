@@ -30,6 +30,32 @@ The backend uses only the Python 3.10 standard library (PSF-2.0) provided by
 TOS. No third-party Python package is bundled or redistributed; the optional
 `requests` module is never shipped.
 
+## Bundled executable declaration (review item V6)
+
+The package contains exactly one bundled executable, `bin/netcheck-bpf`
+(`/usr/local/netcheck/bin/netcheck-bpf`). It is our own Go/eBPF collector, not
+a third-party prebuilt binary:
+
+- **Origin:** built from `bpfcollector/` in the public source repository
+  <https://github.com/Moechz/netcheck> (release tag `v1.2.65`), with Go 1.27.5;
+  module versions are pinned by `bpfcollector/go.mod` / `go.sum`.
+- **Purpose:** read-only network byte counters and the socket-filter eBPF
+  program for `netcheck-bpf.service` (non-root, ambient capabilities
+  `CAP_BPF CAP_PERFMON CAP_NET_RAW`).
+- **Why it must be bundled:** TOS does not ship a Go toolchain, and building on
+  the NAS at install time would fail on offline devices. The source remains
+  public and the binary is reproducible.
+- **Checksums (SHA-256, this release):**
+  - amd64: `3c70adfe688974e5d05ea18d1694bd4836e1faaaac5f6bca2dc73259805536c5`
+  - arm64: `f9ec5895679bf3cafd054f718c210aadb72ac8cd7adc9760d3e8681a891af455`
+  The authoritative per-package value is generated into
+  `compliance/BUNDLED-BINARY.txt`, `compliance/SBOM.json` (component
+  `netcheck-bpf`) and `contract/expected.json` from the exact shipped file.
+- **Build:** `CGO_ENABLED=0 GOOS=linux GOARCH=<arch> go build -trimpath
+  -ldflags='-s -w -buildid=' -o bin/netcheck-bpf .`
+- **Licences:** NetCheck collector Apache-2.0; bundled Go/cilium/ebpf/x/sys
+  components as listed above.
+
 ## Build-time-only tools (not redistributed)
 
 javascript-obfuscator 5.6.0 and terser 5.51.2 (BSD-2-Clause), Node.js (MIT),

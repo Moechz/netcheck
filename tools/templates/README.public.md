@@ -121,13 +121,16 @@ history, trends, alerts, snapshots and repair backups) and logs under
 `/usr/local/netcheck/logs`; runtime sockets live under `/run/netcheck`.
 
 ```bash
-sudo dpkg -r netcheck     # remove package files, keep user data for reinstall
-sudo dpkg --purge netcheck  # remove package and delete data + logs
+sudo dpkg -r netcheck       # full uninstall: data, logs, units and account
+sudo dpkg --purge netcheck  # same cleanup (purge leaves no package residue)
 ```
 
-Back up `/usr/local/netcheck/data` before a purge. The App Center's remove
-action uses the same package scripts. See `compliance/data-rights.md` for
-per-item deletion paths and export options.
+Both remove and purge delete `/usr/local/netcheck` (including `data/` and
+`logs/`), service units, drop-ins, runtime sockets, the polkit policy and the
+package-created account. Back up `/usr/local/netcheck/data` first if you need
+it; version upgrades do not delete data. The App Center's remove action uses
+the same package scripts. See `compliance/data-rights.md` for per-item deletion
+paths and export options.
 
 ## 🔐 Compliance & policies
 
@@ -151,7 +154,8 @@ pages at <https://moechz.github.io/netcheck/>:
 
 ## Privilege model and verification
 
-NetCheck 1.2.64 removes root from **all** services (review item V1). The
+NetCheck 1.2.65 keeps root out of **all** services and uses a normal UID >= 1000
+service account for review item V1. The
 backend, repair helper and eBPF collector run as the same dedicated non-root
 `netcheck` account, with no setuid/setgid files and no `CAP_SYS_ADMIN`:
 
